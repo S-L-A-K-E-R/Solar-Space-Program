@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {P} from '../src/physics.mjs';
+import {createMap} from '../src/map.mjs';
+import {C} from '../src/celestial-map.mjs';
+function renderRegression(P,createMap,assert){
+ const oldDpr=Object.getOwnPropertyDescriptor(globalThis,'devicePixelRatio'),oldRO=Object.getOwnPropertyDescriptor(globalThis,'ResizeObserver');Object.defineProperty(globalThis,'devicePixelRatio',{configurable:true,value:1});Object.defineProperty(globalThis,'ResizeObserver',{configurable:true,value:class{observe(){}}});
+ try{
+ let paths=[],lines=[],picked=[],angles=[];
+ const finite=(...a)=>assert(a.every(Number.isFinite),'finite coordinates');
+ const ctx={strokeStyle:'',setTransform(){},fillRect:finite,createRadialGradient(){return{addColorStop(){}}},measureText(t){return{width:t.length*6}},fillText(t,x,y){finite(x,y)},setLineDash(){},beginPath(){lines=[]},moveTo:finite,lineTo(x,y){finite(x,y);lines.push([x,y])},stroke(){paths.push({color:this.strokeStyle,lines:[...lines]})},arc:finite,fill(){},save(){},restore(){},translate:finite,rotate:finite,closePath(){}};
+ const events={},canvas={clientWidth:1000,clientHeight:700,width:0,height:0,getContext:()=>ctx,addEventListener:(k,fn)=>events[k]=fn,setPointerCapture(){},getBoundingClientRect(){return{left:0,top:0}}};
+ const t=1795799000,base=P.position('Earth',t),state={t,p:P.add(base,[0,0,3e7]),v:P.velocity('Earth',t),status:'flight',fuel:1,energy:1};
+ const makePlan=z=>({points:[{...state,p:P.add(P.position('Earth',t),[-2e6,0,z])},{...state,t:t+60,p:P.add(P.position('Earth',t+60),[2e6,0,z])}],end:t+60,encounters:[]});
+ const data={state,ref:'Earth',startTime:t,bodyHorizon:7200,showOrbits:false,showFuture:false,plan:makePlan(3e7),coast:null,nodes:[],fleet:[],otherPlans:[],active:'test'};
+ const view=createMap(canvas,t=>picked.push(t),x=>angles.push(x));const click=()=>{events.pointerdown({clientX:500,clientY:350,button:0,pointerId:1});events.pointerup({clientX:500,clientY:350})};
+ view.draw(data);assert(!paths.some(x=>x.color==='#ffb75e'&&x.lines.length),'rear line invisible');click();assert(picked.length===0,'rear line unpickable');
+ paths=[];view.draw({...data,plan:makePlan(0)});assert(paths.some(x=>x.color==='#ffb75e'&&x.lines.length),'front line visible');click();assert(picked.length===1&&Math.abs(picked[0]-(t+30))<1,'front line pick correct');
+ for(const angle of [89,90,91,180,269,270,271,359,360])view.tilt(angle);
+ events.pointerdown({clientX:100,clientY:100,button:2,pointerId:1});events.pointermove({clientX:100,clientY:800});events.pointerup({clientX:100,clientY:800});assert(angles.some(x=>x>180),'drag crosses 180 degrees');
+ }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
+}
+test('rear paths neither draw nor accept manoeuvre clicks; front paths pick accurately',()=>renderRegression(P,createMap,(v,m)=>assert.ok(v,m)));
+test('starfield wraps continuously at full rotation',()=>{const s={x:.2,y:.3,depth:.8},c={x:0,y:0,scale:1e7,azimuth:0,tilt:0},a=C.starPosition(s,c,800,600),b=C.starPosition(s,{...c,azimuth:2*Math.PI,tilt:2*Math.PI},800,600);assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6)});
