@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.1 — flight-planning sandbox and career foundation.**
+**Alpha 0.2 — live flight planning and engineering.**
+
+See [version 0.2 release notes](docs/V0.2.md) for detailed features, controls and limits.
 
 Solar Explorers is a browser game centered on planning, simulating and executing spacecraft manoeuvres, inspired by the flight planner in CODEX Galaxy. No server is needed for local play.
 
@@ -20,7 +22,7 @@ The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 
 2. Build a reusable blueprint in the hangar or select the starter Pioneer Mk I.
 3. Prepare a flight. The default surface start contains an editable example three-burn ascent for the starter rocket. Other craft and launch sites require replanning. Assisted insertion is optional and bypasses ascent at 250 km.
 4. In the flight director, add a node by clicking the orange trajectory or by using Add manoeuvre. Set start time (relative to current committed time), duration, throttle, frame and angles. Local pitch 0° is radial-out, 90° tangential; yaw tilts out of the plane. Prograde/retrograde ignore the angles.
-5. Calculate. Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
+5. Prediction updates automatically after edits (or choose Refresh prediction). Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
 6. Return to mission control to switch vessels; use the research office to unlock lab modules, stronger antenna configurations and a lunar base. Export a JSON backup in Menu.
 
 ## Architecture
@@ -39,9 +41,9 @@ docs/                   model assumptions and development roadmap
 
 ### Implementation notes
 - This is a vertical slice, not a finished game or an exact astronomical simulator. See [physics assumptions](docs/PHYSICS.md).
-- The map projects 3D coordinates onto the ecliptic plane. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
+- The map projects 3D coordinates into a rotatable orthographic view. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
 - Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
-- The construction system is count-based (radial symmetry increments); there is no geometric part attachment or true stage separation yet.
+- The construction system is count-based with symmetry guides and functional two-stage separation; there is no arbitrary geometric part attachment yet.
 - Local save is a single versioned browser slot, with explicit export/import. OAuth sign-in and remote storage are not configured. Never place OAuth secrets or personal access tokens in frontend code.
 - No gameplay telemetry or third-party authentication is used. Optional 3D CDN receives a normal asset request.
 

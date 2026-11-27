@@ -11,7 +11,10 @@ The user design is the product target; this document separates current features 
 - [x] Local save/import/export and regression tests.
 - [ ] Browser end-to-end tests, accessibility audit, profiling.
 
-## 0.2: flight fidelity and construction
+## 0.2: flight fidelity and construction (in progress)
+Implemented: live prediction and cache, rotatable orthographic map, color-coded burn segments, sampled closest approaches, two-stage separation and independent fuel, symmetry guides, larger surface camera, impact interpolation and parachute envelope. See [release notes](V0.2.md).
+
+Remaining engineering targets:
 3D flight map with pan/orbit, multi-scale rendering and GPU batching; worker caching and transferable typed arrays; higher-fidelity fleet prediction and encounter markers; exact event roots; better time-warp safety; adaptive error control; SPICE/JPL DE ephemeris and additional moons, validated flybys; relay graph with ground station visibility, energy-aware command constraints; 3D terrain, real launch site coordinates, realistic atmosphere and heat, ground physics. Add true part sockets, axial/radial mirror guides, staging, jettison, independent tanks, thrust curves, parachute safety envelopes and surface action sequences.
 
 ## 0.3: career depth
