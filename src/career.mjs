@@ -64,6 +64,7 @@ export function career(P,specs){
     if(c.type==='orbit'||c.type==='delivery')success=safe&&at&&payloadOK;
     if(c.type==='moon'||c.type==='flyby')success=o.altitude>=0&&o.altitude<=c.target;
     if(c.type==='deliverySurface')success=landed&&s.body===body&&payloadOK;
+    if(c.type==='satellite')success=f.relay&&f.design.antenna>0&&s.energy>0&&safe&&o.periapsis>=c.target*.8&&o.apoapsis<=c.target*1.2;
     if(c.type==='sample')success=landed&&s.body==='Earth'&&(f.samples||[]).some(x=>x.body===body&&x.contract===c.id);
     if(c.type==='tour'||c.type==='research'||c.type==='surfaceResearch'){
      if(c.type==='tour'&&c.phase==='return'){success=landed&&s.body==='Earth'}
@@ -76,7 +77,7 @@ export function career(P,specs){
     if(success)complete(g,c);prev=s;prevGood=good;
    }
   }
-  const s=points.at(-1);if(s.status==='flight'){const o=P.orbit(s,'Earth');if(o.periapsis>100000&&Number.isFinite(o.apoapsis)&&o.apoapsis<2e7)discovery(g,'orbit-Earth','Stable Earth orbit');}if(s.status==='landed')discovery(g,'land-'+s.body,'Safe landing on '+s.body);
+  const s=points.at(-1);if(s.status==='flight'){const o=P.orbit(s,'Earth');if(o.periapsis>100000&&Number.isFinite(o.apoapsis)&&o.apoapsis<2e7)discovery(g,'orbit-Earth','Stable Earth orbit');}if(s.status==='landed')discovery(g,'land-'+s.body,'Safe landing on '+s.body);for(const body of ['Moon','Mars']){if(points.some(q=>P.orbit(q,body).altitude>=0&&P.orbit(q,body).altitude<=1e6))discovery(g,'flyby-'+body,'Close approach to '+body,10)}
  }
  function collect(g,f){if(f.recovered||f.state.status!=='landed'||!f.design.lab||f.state.energy<2)throw Error('An active landed laboratory with at least 2 kWh is required.');f.samples??=[];const body=f.state.body,contracts=assigned(g,f).filter(c=>c.type==='sample'&&c.body===body&&!f.samples.some(x=>x.contract===c.id));if(!contracts.length&&f.samples.some(x=>x.body===body))throw Error('A sample from this body is already aboard.');if(f.samples.length+Math.max(1,contracts.length)>20)throw Error('Sample storage is full.');f.state.energy-=2;for(const c of contracts.length?contracts:[null]){f.samples.push({body,contract:c?.id||null});if(c)c.phase='return'}discovery(g,'sample-'+body,'Surface sample from '+body,10);note(g,f.name+' collected '+body+' samples')}
  function commission(g,f){if(f.recovered||f.state.status!=='flight'||!f.design.antenna||f.state.energy<=0)throw Error('A powered spacecraft with an antenna in flight is required.');const near=P.nearest(f.state.p,f.state.t),o=P.orbit(f.state,near.name),min=near.name==='Earth'||near.name==='Mars'?120000:10000;if(o.periapsis<min||!Number.isFinite(o.apoapsis))throw Error('A stable orbit is required.');f.relay=true;for(const c of assigned(g,f)){if(c.type!=='satellite'||c.body!==near.name)continue;const low=c.target*.8,high=c.target*1.2;if(o.periapsis>=low&&o.apoapsis<=high)complete(g,c)}note(g,f.name+' commissioned as a relay')}

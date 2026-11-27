@@ -17,7 +17,10 @@ Implemented: live prediction and cache, rotatable orthographic map, color-coded 
 Remaining engineering targets:
 3D flight map with pan/orbit, multi-scale rendering and GPU batching; worker caching and transferable typed arrays; higher-fidelity fleet prediction and encounter markers; exact event roots; better time-warp safety; adaptive error control; SPICE/JPL DE ephemeris and additional moons, validated flybys; relay graph with ground station visibility, energy-aware command constraints; 3D terrain, real launch site coordinates, realistic atmosphere and heat, ground physics. Add true part sockets, axial/radial mirror guides, staging, jettison, independent tanks, thrust curves, parachute safety envelopes and surface action sequences.
 
-## 0.3: career depth
+## 0.3: career depth (implemented vertical slice)
+Implemented: named sponsors, eleven templates, cargo mass, return missions, satellite commissioning, relay routing, surface samples and lab time, journal, reputation, prerequisite tree, Moon/Mars base unlocks and recovery. See [release notes](V0.3.md).
+
+Remaining career targets:
 Narrative factions and characters, mission chains, science sample inventories and return, tourism itinerary, satellite placement and relay commissioning, perishable delivery payloads, research tree with buildings and base expansion, budget balancing and mission failures. Track each vessel's active objective and permit assignment anywhere; add crew, cargo, labs and persistent surface operations. Add proper base 3D environment, terrain and buildings.
 
 ## 0.4: persistence

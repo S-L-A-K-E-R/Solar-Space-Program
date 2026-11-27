@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.2 — live flight planning and engineering.**
+**Alpha 0.3 — space agency and career depth.**
+
+See [v0.3 release notes](docs/V0.3.md) for contracts, science, relay routing and surface operations.
 
 See [version 0.2 release notes](docs/V0.2.md) for detailed features, controls and limits.
 
@@ -30,7 +32,9 @@ The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 
 index.html / style.css   semantic UI and responsive layout
 src/
   physics.mjs           SI units, planetary positions, RK4, events, resource model
-  game.mjs              career, blueprints, fleet, contracts and saves
+  game.mjs              blueprints, fleet and saves
+  career.mjs            mission lifecycle, discoveries and research
+  network.mjs           communication relay graph
   worker.mjs            background trajectory computation
   map.mjs               floating-origin Canvas 2D map, trajectory picking
   ship-view.mjs         optional Three.js vessel visualization
