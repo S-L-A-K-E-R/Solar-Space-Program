@@ -1,0 +1,24 @@
+# Development roadmap
+
+The user design is the product target; this document separates current features from upcoming work.
+
+## 0.1: first playable slice
+- [x] Earth surface facility navigation and lower toolbar; career and creative saves.
+- [x] Blueprint parts, costs, radial count increments, procedural 3D preview.
+- [x] Finite burns, chained manoeuvres, time scrubbing and time warp, gravity vectors, fuel and battery, approximate eclipse and direct Earth link.
+- [x] Multi-vessel common-clock execution, randomized sponsor contracts, basic research and base unlock.
+- [x] Surface launch with example manoeuvres, approximate atmospheric drag, gear/chute commands and impact warnings.
+- [x] Local save/import/export and regression tests.
+- [ ] Browser end-to-end tests, accessibility audit, profiling.
+
+## 0.2: flight fidelity and construction
+3D flight map with pan/orbit, multi-scale rendering and GPU batching; worker caching and transferable typed arrays; all vessels' future trajectories and encounter markers; exact event roots; better time-warp safety; adaptive error control; SPICE/JPL DE ephemeris and additional moons, validated flybys; relay graph with ground station visibility, energy-aware command constraints; 3D terrain, real launch site coordinates, realistic atmosphere and heat, ground physics. Add true part sockets, axial/radial mirror guides, staging, jettison, independent tanks, thrust curves, parachute safety envelopes and surface action sequences.
+
+## 0.3: career depth
+Narrative factions and characters, mission chains, science sample inventories and return, tourism itinerary, satellite placement and relay commissioning, perishable delivery payloads, research tree with buildings and base expansion, budget balancing and mission failures. Track each vessel's active objective and permit assignment anywhere; add crew, cargo, labs and persistent surface operations. Add proper base 3D environment, terrain and buildings.
+
+## 0.4: persistence
+Provider auth (Google/GitHub first) with a backend such as Supabase or Firebase; private per-user data and server-enforced authorization, versioned save schema, cloud conflicts and backups; explicit consent and account deletion. OAuth identity is not inherently file storage. Reddit is not a suitable general cloud save store. No secrets in static site. Consider optional Google Drive app-data export with separate consent.
+
+## Quality gates
+Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

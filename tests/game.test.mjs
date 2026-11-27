@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {P} from '../src/physics.mjs';import {G} from '../src/game.mjs';
+test('starter surface ascent is bound and clears atmosphere',()=>{const t=1795799000,d=G.specs(G.defaultDesign),s=P.launch(t,d,'Earth',false),r=P.predict(s,d,G.starterNodes(t,G.defaultDesign,'Earth'),7200),end=r.points.at(-1);assert.equal(end.status,'flight');assert.ok(!r.limited);assert.ok(P.orbit(end,'Earth').periapsis>110000);assert.ok(end.fuel>0)});
+test('career reward paid only once and save schema valid',()=>{const g=G.fresh(),f=G.launch(g,G.defaultDesign,true),c=g.contracts.find(x=>x.type==='orbit');G.accept(g,c.id,f.id);G.evaluate(g,f,[f.state]);assert.equal(c.state,'complete');const paid=g.money;G.evaluate(g,f,[f.state]);assert.equal(g.money,paid);assert.ok(G.valid(g))});
+test('invalid save rejected',()=>assert.equal(G.valid({version:1}),false));

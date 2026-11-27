@@ -1,0 +1,52 @@
+# Solar Explorers
+
+**Alpha 0.1 — flight-planning sandbox and career foundation.**
+
+Solar Explorers is a browser game centered on planning, simulating and executing spacecraft manoeuvres, inspired by the flight planner in CODEX Galaxy. No server is needed for local play.
+
+## Run
+Requires Node.js 20+ for tests, and a modern browser. Serve the repository root over HTTP (ES modules and workers cannot reliably load from file://).
+
+```sh
+python -m http.server 8000
+# visit http://localhost:8000
+npm test
+```
+
+The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 2D trajectory map and physics do not require that dependency. WebGL 2 is required for the detail view only. No build step is required.
+
+## Play
+1. Choose contracts at Earth Space Center or select **Menu → New creative** for unlimited construction.
+2. Build a reusable blueprint in the hangar or select the starter Pioneer Mk I.
+3. Prepare a flight. The default surface start contains an editable example three-burn ascent for the starter rocket. Other craft and launch sites require replanning. Assisted insertion is optional and bypasses ascent at 250 km.
+4. In the flight director, add a node by clicking the orange trajectory or by using Add manoeuvre. Set start time (relative to current committed time), duration, throttle, frame and angles. Local pitch 0° is radial-out, 90° tangential; yaw tilts out of the plane. Prograde/retrograde ignore the angles.
+5. Calculate. Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
+6. Return to mission control to switch vessels; use the research office to unlock lab modules, stronger antenna configurations and a lunar base. Export a JSON backup in Menu.
+
+## Architecture
+```
+index.html / style.css   semantic UI and responsive layout
+src/
+  physics.mjs           SI units, planetary positions, RK4, events, resource model
+  game.mjs              career, blueprints, fleet, contracts and saves
+  worker.mjs            background trajectory computation
+  map.mjs               floating-origin Canvas 2D map, trajectory picking
+  ship-view.mjs         optional Three.js vessel visualization
+  app.mjs               scene navigation, controls, game orchestration
+tests/                  Node regression tests
+docs/                   model assumptions and development roadmap
+```
+
+### Implementation notes
+- This is a vertical slice, not a finished game or an exact astronomical simulator. See [physics assumptions](docs/PHYSICS.md).
+- The map projects 3D coordinates onto the ecliptic plane. Body paths are evaluated at preview time. The optional 3D ship is stylized and not an attitude-accurate rendering.
+- Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
+- The construction system is count-based (radial symmetry increments); there is no geometric part attachment or true stage separation yet.
+- Local save is a single versioned browser slot, with explicit export/import. OAuth sign-in and remote storage are not configured. Never place OAuth secrets or personal access tokens in frontend code.
+- No gameplay telemetry or third-party authentication is used. Optional 3D CDN receives a normal asset request.
+
+## Hosting
+Repository currently private. GitHub Pages availability for private repositories depends on the owner's plan/settings. If eligible, enable **Settings → Pages → Deploy from a branch → main / root**. Otherwise use a private static host or local HTTP server. Do not make the repository public without the owner's choice. The test workflow does not deploy or change visibility.
+
+## Data
+Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). UI assets are original CSS and procedural geometry.
