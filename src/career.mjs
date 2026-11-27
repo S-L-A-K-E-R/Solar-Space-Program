@@ -43,7 +43,6 @@ export function career(P,specs){
  const assigned=(g,f)=>g.contracts.filter(c=>c.state==='accepted'&&c.vessel===f.id);
  function complete(g,c){if(c.state!=='accepted')return;c.state='complete';c.phase='complete';g.money+=c.reward;g.science+=c.science;g.progress++;g.reputation??={};g.reputation[c.sponsor]=(g.reputation[c.sponsor]||0)+1;note(g,'Completed '+c.title+' · +'+c.reward+' CR / +'+c.science+' RP')}
  function fail(g,c,why){if(c.state!=='accepted')return;c.state='failed';c.phase=why;note(g,'Contract failed: '+c.title+' — '+why)}
- function loadCargo(g,c,f){if(!c.payload)return;if(c.cargoLoaded&&c.vessel===f.id)return;if(f.state.status!=='landed'&&!f.justLaunched)throw Error('Payload can only be loaded at launch or at a landed base.');if(!f.justLaunched&&!g.bases.includes(f.state.body))throw Error('No loading facility at this location.');c.cargoLoaded=true;c.phase='in transit'}
  function assign(g,c,id,launch=false){
   if(c.state!=='accepted')throw Error('Contract must be accepted.');if(c.vessel===id&&id)return;
   const f=g.fleet.find(v=>v.id===id);if(id&&(!f||f.recovered||f.state.status==='destroyed'))throw Error('Select an available spacecraft.');
