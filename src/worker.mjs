@@ -1,0 +1,2 @@
+import {P} from './physics.mjs';
+self.onmessage=({data:q})=>{try{if(q.kind==='predict'){const plan=P.predict(q.state,q.design,q.nodes,q.seconds);const coast=P.predict(q.state,q.design,[],q.seconds);self.postMessage({id:q.id,plan,coast})}else if(q.kind==='fleet'){const results=q.fleet.map(f=>({id:f.id,plan:P.predict(f.state,f.design,f.nodes,q.seconds)}));self.postMessage({id:q.id,results})}}catch(e){self.postMessage({id:q.id,error:e.message})}};
