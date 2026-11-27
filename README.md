@@ -39,7 +39,7 @@ docs/                   model assumptions and development roadmap
 
 ### Implementation notes
 - This is a vertical slice, not a finished game or an exact astronomical simulator. See [physics assumptions](docs/PHYSICS.md).
-- The map projects 3D coordinates onto the ecliptic plane. Body paths are evaluated at preview time. The optional 3D ship is stylized and not an attitude-accurate rendering.
+- The map projects 3D coordinates onto the ecliptic plane. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
 - Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
 - The construction system is count-based (radial symmetry increments); there is no geometric part attachment or true stage separation yet.
 - Local save is a single versioned browser slot, with explicit export/import. OAuth sign-in and remote storage are not configured. Never place OAuth secrets or personal access tokens in frontend code.

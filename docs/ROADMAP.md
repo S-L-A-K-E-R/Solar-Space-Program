@@ -6,13 +6,13 @@ The user design is the product target; this document separates current features 
 - [x] Earth surface facility navigation and lower toolbar; career and creative saves.
 - [x] Blueprint parts, costs, radial count increments, procedural 3D preview.
 - [x] Finite burns, chained manoeuvres, time scrubbing and time warp, gravity vectors, fuel and battery, approximate eclipse and direct Earth link.
-- [x] Multi-vessel common-clock execution, randomized sponsor contracts, basic research and base unlock.
+- [x] Multi-vessel common-clock execution and future path previews, randomized sponsor contracts, basic research and base unlock.
 - [x] Surface launch with example manoeuvres, approximate atmospheric drag, gear/chute commands and impact warnings.
 - [x] Local save/import/export and regression tests.
 - [ ] Browser end-to-end tests, accessibility audit, profiling.
 
 ## 0.2: flight fidelity and construction
-3D flight map with pan/orbit, multi-scale rendering and GPU batching; worker caching and transferable typed arrays; all vessels' future trajectories and encounter markers; exact event roots; better time-warp safety; adaptive error control; SPICE/JPL DE ephemeris and additional moons, validated flybys; relay graph with ground station visibility, energy-aware command constraints; 3D terrain, real launch site coordinates, realistic atmosphere and heat, ground physics. Add true part sockets, axial/radial mirror guides, staging, jettison, independent tanks, thrust curves, parachute safety envelopes and surface action sequences.
+3D flight map with pan/orbit, multi-scale rendering and GPU batching; worker caching and transferable typed arrays; higher-fidelity fleet prediction and encounter markers; exact event roots; better time-warp safety; adaptive error control; SPICE/JPL DE ephemeris and additional moons, validated flybys; relay graph with ground station visibility, energy-aware command constraints; 3D terrain, real launch site coordinates, realistic atmosphere and heat, ground physics. Add true part sockets, axial/radial mirror guides, staging, jettison, independent tanks, thrust curves, parachute safety envelopes and surface action sequences.
 
 ## 0.3: career depth
 Narrative factions and characters, mission chains, science sample inventories and return, tourism itinerary, satellite placement and relay commissioning, perishable delivery payloads, research tree with buildings and base expansion, budget balancing and mission failures. Track each vessel's active objective and permit assignment anywhere; add crew, cargo, labs and persistent surface operations. Add proper base 3D environment, terrain and buildings.
