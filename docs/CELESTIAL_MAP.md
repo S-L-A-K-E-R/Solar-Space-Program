@@ -1,0 +1,7 @@
+# Celestial map layers
+
+The map no longer draws generic concentric rings. Eight planets have color-coded contextual orbital guides sampled from the existing approximate ephemeris over their sidereal periods. The Moon guide is relative to Earth. Guides are translated to their parent body's current position; they provide context, not time-dependent relative trajectories. Sub-pixel guides are suppressed. Guides are cached per seven-day epoch.
+
+Dashed future tracks use the selected moving reference frame, from committed game time to the selected celestial forecast horizon, independent of the spacecraft prediction. A collision or integration limit does not truncate celestial tracks. Quarter-time and endpoint markers appear when sufficiently separated in screen space; the body itself moves with the preview cursor. The forecast defaults to 30 days; flight horizon, 7/90 days and 1 year are available. This does not change the vessel planning horizon. The Solar system button fits all planetary orbit guides with Sun reference. Recenter restores local scale. Toggle both layers independently.
+
+The starfield has deterministic layered camera parallax, rotation, tilt and zoom response. It does not simulate stellar motion. The map remains an orthographic Canvas projection. Label placement avoids overlaps and tiny Moon labels are suppressed until zoomed in. Planetary positions remain approximate; long-term guide sampling is not a precision ephemeris.

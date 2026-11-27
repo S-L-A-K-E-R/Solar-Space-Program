@@ -56,3 +56,6 @@ Repository currently private. GitHub Pages availability for private repositories
 
 ## Data
 Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). UI assets are original CSS and procedural geometry.
+
+### Celestial map
+Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).
