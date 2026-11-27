@@ -59,3 +59,6 @@ Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/plan
 
 ### Celestial map
 Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).
+
+### Interactive manoeuvre gizmo
+Select a burn and drag its six colored orbital-axis handles to edit its finite-burn vector. Hold Shift for fine adjustment. Live prediction runs while dragging. See [controls and physics](docs/MANOEUVRES.md).
