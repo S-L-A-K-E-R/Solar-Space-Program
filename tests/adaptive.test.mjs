@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {P} from '../src/physics.mjs';
+const t=1767225600,d={"dry":4000,"fuel":8000,"energy":100,"solar":2,"draw":0.5,"thrust":180000,"isp":330,"area":5,"range":200000000000};
+test('adaptive coast agrees with a stricter tolerance; cached positions cannot be mutated',()=>{const s=P.launch(t,d,'Earth',true),a=P.predict(s,d,[],5400),b=P.predict(s,d,[],5400,100000,{tolerance:.01});assert.equal(a.limited,false);assert.equal(a.points.at(-1).status,'flight');assert.ok(P.len(P.sub(a.points.at(-1).p,b.points.at(-1).p))<100);const q=P.position('Earth',t);q[0]=0;assert.notEqual(P.position('Earth',t)[0],0);assert.throws(()=>P.predict(s,d,[],-1))});
