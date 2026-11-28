@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {P} from '../src/physics.mjs';import {G} from '../src/game.mjs';import {O} from '../src/operations.mjs';
+function scenarios(P,G,O,assert){
+ const g=G.fresh('creative'),t=g.time=1767225600,a=G.launch(g,G.defaultDesign,true),b=G.launch(g,G.defaultDesign,true);a.id='a';b.id='b';const node={start:t+30,duration:20,throttle:.1,pitch:90,yaw:0,ref:'Earth',frame:'prograde'};a.nodes=[node];b.nodes=[{...node,start:t+60}];b.state.energy=1;
+ assert(O.next(g).t===t+30,'next event');assert(O.events(g).length===4,'four boundaries');assert(O.overview(g).alerts.some(x=>x.vessel==='b'&&x.code==='power'),'low power');
+ const q=O.request(g,40),result={results:q.fleet.map(f=>({id:f.id,plan:P.predict(f.state,f.design,f.nodes,q.seconds)}))};const old=JSON.stringify(g),out=O.commit(g,result,t+40).game;assert(JSON.stringify(g)===old,'atomic source untouched');assert(out.time===t+40&&out.fleet.every(f=>f.state.t===out.time),'clock sync');assert(out.fleet[0].nodes[0].duration===10&&out.fleet[0].nodes[0].start===t+40,'partial burn retained');assert(out.fleet[1].nodes[0].start===t+60,'future burn intact');assert(out.fleet[0].state.fuel<a.state.fuel,'fuel consumed');
+ let rejected=false;try{O.commit(g,{results:result.results.slice(0,1)},t+40)}catch{rejected=true}assert(rejected&&JSON.stringify(g)===old,'incomplete fleet rejected');
+ const q2=O.request(out,40),r2={results:q2.fleet.map(f=>({id:f.id,plan:P.predict(f.state,f.design,f.nodes,q2.seconds)}))},out2=O.commit(out,r2,t+80).game;assert(out2.fleet.every(f=>f.nodes.length===0),'completed burns removed');assert(out2.fleet[1].state.fuel<b.state.fuel,'other scheduled burn executed');
+}
+test('fleet schedule, alerts, atomic execution and partial burn continuity',()=>scenarios(P,G,O,(v,m)=>assert.ok(v,m)));
