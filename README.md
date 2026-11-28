@@ -12,6 +12,16 @@ See [version 0.2 release notes](docs/V0.2.md) for detailed features, controls an
 
 Solar Explorers is a browser game centered on planning, simulating and executing spacecraft manoeuvres, inspired by the flight planner in CODEX Galaxy. No server is needed for local play.
 
+## Gameplay previews
+
+### Solar Explorers overview
+
+![Solar Explorers gameplay overview](docs/media/overview_0.6.webp)
+
+### Interactive manoeuvre planning
+
+![Interactive manoeuvre node manipulation](docs/media/node_manipulation.webp)
+
 ## Run
 Requires Node.js 20+ for tests, and a modern browser. Serve the repository root over HTTP (ES modules and workers cannot reliably load from file://).
 
@@ -51,6 +61,7 @@ src/
   app.mjs               scene navigation, controls, game orchestration
 tests/                  Node regression tests
 docs/                   model assumptions and development roadmap
+  media/                gameplay previews and documentation media
 ```
 
 ### Implementation notes
