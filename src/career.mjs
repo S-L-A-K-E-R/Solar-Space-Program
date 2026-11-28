@@ -20,6 +20,9 @@ export function career(P,specs){
  {sponsor:'SELENE LABS',title:'The first handful',type:'sample',body:'Moon',target:0,reward:145000,science:55,rank:2,description:'Land on the Moon, collect a sample with a laboratory, then land safely on Earth with it.'},
  {sponsor:'FRONTIER WORKS',title:'Long night laboratory',type:'surfaceResearch',body:'Moon',target:0,reward:105000,science:45,rank:2,required:3600,description:'Land a laboratory on the Moon, activate surface research and maintain power for one hour.'},
  {sponsor:'UB3R_SP4CE',title:'Express to Selene',type:'deliverySurface',body:'Moon',target:0,reward:130000,science:30,rank:3,deadline:5*86400,payload:'supplies',mass:240,description:'Load supplies at a base and land safely on the Moon before the delivery deadline.'},
+ {sponsor:'SELENE LABS',title:'Ice beyond Jupiter',type:'flyby',body:'Europa',target:750000,reward:310000,science:90,rank:5,description:'Fly within the specified altitude of Europa.'},
+ {sponsor:'HELIO RESEARCH',title:'Frozen frontier',type:'surfaceResearch',body:'Enceladus',target:0,reward:450000,science:130,rank:6,required:1800,description:'Land a powered laboratory on Enceladus and maintain surface research for thirty minutes.'},
+ {sponsor:'SELENE LABS',title:'A fragment of Phobos',type:'sample',body:'Phobos',target:0,reward:250000,science:85,rank:4,description:'Collect a laboratory sample on Phobos and return it safely to Earth.'},
  {sponsor:'AURORA TOURS',title:'The red horizon',type:'flyby',body:'Mars',target:2500000,reward:200000,science:65,rank:4,description:'Fly within the specified altitude of Mars.'}
  ];
  const tech=[
@@ -30,7 +33,7 @@ export function career(P,specs){
  {id:'mars',name:'Martian launch complex',cash:180000,science:80,requires:['moon'],body:'Mars'}
  ];
  function offers(progress,round,random=Math.random){
-  const eligible=missions.filter(m=>m.rank<=progress),newest=eligible.filter(m=>m.rank===Math.min(progress,4));
+  const eligible=missions.filter(m=>m.rank<=progress),newest=eligible.filter(m=>m.rank===Math.min(progress,6));
   const pool=[...eligible];for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
   const chosen=round===0&&progress===0?missions.slice(0,4):[...(newest.length?[newest[Math.floor(random()*newest.length)]]:[]),...pool].filter((m,i,a)=>a.indexOf(m)===i).slice(0,5);
   return chosen.map(m=>({...m,id:round+'-'+missions.indexOf(m),target:Math.round(m.target*(1+Math.floor(random()*4)*.08)),state:'offered',dwell:0,required:m.required||0,deadline:m.deadline||0,phase:'awaiting',cargoLoaded:false}));
@@ -39,7 +42,7 @@ export function career(P,specs){
   g.log??=[];g.discoveries??=[];g.reputation??={};for(const f of g.fleet){f.samples??=[];f.relay??=false;f.surfaceLab??=false;f.recovered??=false}return g;
  }
  function note(g,text){g.log??=[];g.log.unshift({t:g.time,text});g.log.length=Math.min(g.log.length,100)}
- function discovery(g,key,description,science=5){g.discoveries??=[];if(g.discoveries.some(x=>x.key===key))return false;g.discoveries.push({key,description,t:g.time});g.science+=science;note(g,'Discovery: '+description+' (+'+science+' RP)');return true}
+ function discovery(g,key,description,science=5){g.discoveries??=[];if(g.discoveries.length>=100||g.discoveries.some(x=>x.key===key))return false;g.discoveries.push({key,description,t:g.time});g.science+=science;note(g,'Discovery: '+description+' (+'+science+' RP)');return true}
  const assigned=(g,f)=>g.contracts.filter(c=>c.state==='accepted'&&c.vessel===f.id);
  function complete(g,c){if(c.state!=='accepted')return;c.state='complete';c.phase='complete';g.money+=c.reward;g.science+=c.science;g.progress++;g.reputation??={};g.reputation[c.sponsor]=(g.reputation[c.sponsor]||0)+1;note(g,'Completed '+c.title+' · +'+c.reward+' CR / +'+c.science+' RP')}
  function fail(g,c,why){if(c.state!=='accepted')return;c.state='failed';c.phase=why;note(g,'Contract failed: '+c.title+' — '+why)}
@@ -77,7 +80,7 @@ export function career(P,specs){
     if(success)complete(g,c);prev=s;prevGood=good;
    }
   }
-  const s=points.at(-1);if(s.status==='flight'){const o=P.orbit(s,'Earth');if(o.periapsis>100000&&Number.isFinite(o.apoapsis)&&o.apoapsis<2e7)discovery(g,'orbit-Earth','Stable Earth orbit');}if(s.status==='landed')discovery(g,'land-'+s.body,'Safe landing on '+s.body);for(const body of ['Moon','Mars']){if(points.some(q=>P.orbit(q,body).altitude>=0&&P.orbit(q,body).altitude<=1e6))discovery(g,'flyby-'+body,'Close approach to '+body,10)}
+  const s=points.at(-1);if(s.status==='flight'){const o=P.orbit(s,'Earth');if(o.periapsis>100000&&Number.isFinite(o.apoapsis)&&o.apoapsis<2e7)discovery(g,'orbit-Earth','Stable Earth orbit');}if(s.status==='landed')discovery(g,'land-'+s.body,'Safe landing on '+s.body);for(const body of ['Moon','Mars',...Object.keys(P.satellites)]){if(points.some(q=>P.orbit(q,body).altitude>=0&&P.orbit(q,body).altitude<=1e6))discovery(g,'flyby-'+body,'Close approach to '+body,10)}
  }
  function collect(g,f){if(f.recovered||f.state.status!=='landed'||!f.design.lab||f.state.energy<2)throw Error('An active landed laboratory with at least 2 kWh is required.');f.samples??=[];const body=f.state.body,contracts=assigned(g,f).filter(c=>c.type==='sample'&&c.body===body&&!f.samples.some(x=>x.contract===c.id));if(!contracts.length&&f.samples.some(x=>x.body===body))throw Error('A sample from this body is already aboard.');if(f.samples.length+Math.max(1,contracts.length)>20)throw Error('Sample storage is full.');f.state.energy-=2;for(const c of contracts.length?contracts:[null]){f.samples.push({body,contract:c?.id||null});if(c)c.phase='return'}discovery(g,'sample-'+body,'Surface sample from '+body,10);note(g,f.name+' collected '+body+' samples')}
  function commission(g,f){if(f.recovered||f.state.status!=='flight'||!f.design.antenna||f.state.energy<=0)throw Error('A powered spacecraft with an antenna in flight is required.');const near=P.nearest(f.state.p,f.state.t),o=P.orbit(f.state,near.name),min=near.name==='Earth'||near.name==='Mars'?120000:10000;if(o.periapsis<min||!Number.isFinite(o.apoapsis))throw Error('A stable orbit is required.');f.relay=true;for(const c of assigned(g,f)){if(c.type!=='satellite'||c.body!==near.name)continue;const low=c.target*.8,high=c.target*1.2;if(o.periapsis>=low&&o.apoapsis<=high)complete(g,c)}note(g,f.name+' commissioned as a relay')}
