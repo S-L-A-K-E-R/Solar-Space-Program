@@ -42,7 +42,7 @@ test('campus keeps launch infrastructure independent of Earth-only vegetation',a
  assert.ok(!storage.includes('class="campus-trees"'));
 });
 
-import {routeAt,anchors} from '../src/campus-3d.mjs';
+import {routeAt,anchors,roads,taxiway,vehicleRoutes,onRoad,roadTiles,clearGround} from '../src/campus-3d.mjs';
 test('3D solar direction is a unit vector in the local frame',()=>{
  for(const body of ['Earth','Moon','Mars'])for(let i=0;i<24;i++){
   const l=solarLighting(body,P.epoch+i*3600);
@@ -57,4 +57,24 @@ test('ambient routes interpolate at constant distance and wrap',()=>{
  assert.deepEqual(routeAt(path,65),routeAt(path,5));
  assert.deepEqual(routeAt(path,-5),routeAt(path,55));
  assert.equal(Object.keys(anchors).length,5);
+});
+
+test('campus road surface joins bends and intersections without overlapping tiles',()=>{
+ const segments=[[0,0,50,0],[50,0,50,50]],tiles=roadTiles(segments,22);
+ assert.ok(onRoad(58,-8,segments));
+ assert.ok(tiles.some(([x,z,a,b])=>x<=58&&a>=58&&z<=-8&&b>=-8));
+ for(let i=0;i<tiles.length;i++)for(let j=i+1;j<tiles.length;j++){
+  const [x,z,a,b]=tiles[i],[u,v,c,d]=tiles[j];
+  assert.ok(Math.min(a,c)<=Math.max(x,u)||Math.min(b,d)<=Math.max(z,v));
+ }
+ assert.ok(onRoad(404,310));
+ assert.ok(!onRoad(230,470));
+ assert.ok(onRoad(618,470,[taxiway]));
+});
+test('ambient traffic follows the paved network and marked areas stay clear',()=>{
+ for(const route of vehicleRoutes)for(let i=0;i<route.length;i++){
+  const [x,z]=route[i],[a,b]=route[(i+1)%route.length];
+  for(let j=0;j<=100;j++)assert.ok(onRoad(x+(a-x)*j/100,z+(b-z)*j/100),JSON.stringify([x,z,a,b,j]));
+ }
+ for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[230,326],[585,325]])assert.equal(clearGround(x,z),false);
 });

@@ -11,11 +11,36 @@ export function routeAt(points,distance){
  }
  return {x:points[0][0],z:points[0][1],heading:0};
 }
-const roads=[[132,103,751,103],[751,103,751,376],[751,376,852,376],[852,376,852,446],[230,103,230,489],[230,371,618,371],[618,103,618,498],[132,235,751,235],[702,330,751,330],[832,365,832,376],[404,235,404,253]];
+// Streets stay outside building footprints; the runway has its own taxiway.
+export const roads=[[100,103,751,103],[100,103,100,405],[100,235,751,235],[100,405,751,405],[404,235,404,405],[751,103,751,405],[751,405,852,405],[852,405,852,446],[832,365,832,405],[702,330,751,330]];
+export const taxiway=[618,405,618,474];
+export const vehicleRoutes=[
+ [[100,103],[751,103],[751,235],[100,235]],
+ [[100,235],[404,235],[404,405],[100,405]],
+ [[751,108],[751,405],[852,405],[852,435],[844,435],[844,412],[743,412],[743,108]]
+];
+const roadRect=([a,b,c,d],width)=>[Math.min(a,c)-width/2,Math.min(b,d)-width/2,Math.max(a,c)+width/2,Math.max(b,d)+width/2];
+export function onRoad(x,z,segments=roads,width=22){
+ return segments.some(segment=>{const [a,b,c,d]=roadRect(segment,width);return x>=a&&x<=c&&z>=b&&z<=d});
+}
+// Tessellate the union, not overlapping strips: each road corner has one surface.
+export function roadTiles(segments,width){
+ const rects=segments.map(segment=>roadRect(segment,width));
+ const xs=[...new Set(rects.flatMap(r=>[r[0],r[2]]))].sort((a,b)=>a-b);
+ const zs=[...new Set(rects.flatMap(r=>[r[1],r[3]]))].sort((a,b)=>a-b);
+ const tiles=[];
+ for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
+  const x=xs[i],z=zs[j],a=xs[i+1],b=zs[j+1];
+  if(onRoad((x+a)/2,(z+b)/2,segments,width))tiles.push([x,z,a,b]);
+ }
+ return tiles;
+}
 const plots=[[115,115,228,122],[465,105,244,128],[118,280,224,112],[467,272,235,120],[738,425,219,157],[780,253,105,112],[365,135,78,100]];
 const inside=(x,z,[a,b,w,h],m)=>x>a-m&&x<a+w+m&&z>b-m&&z<b+h+m;
-function clearGround(x,z){
- return x>12&&x<985&&z>12&&z<635&&!(z>445&&z<611&&x<765)&&!plots.some(p=>inside(x,z,p,18))&&!roads.some(([a,b,c,d])=>inside(x,z,[Math.min(a,c),Math.min(b,d),Math.abs(c-a),Math.abs(d-b)],22));
+// Keep the central utility corridor, coastal bend and launch approach clear.
+const clearZones=[[350,245,110,145],[722,55,90,90],[760,376,165,85]];
+export function clearGround(x,z){
+ return x>12&&x<985&&z>12&&z<635&&!(z>445&&z<611&&x<765)&&!plots.some(p=>inside(x,z,p,18))&&!clearZones.some(p=>inside(x,z,p,8))&&!onRoad(x,z,[...roads,taxiway],54);
 }
 export async function createCampus3D(campus,onReady,onFailure){
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
@@ -42,9 +67,28 @@ export async function createCampus3D(campus,onReady,onFailure){
  function strip(x,z,a,b,width,material,y=.2,parent=world){const o=box((x+a)/2,(z+b)/2,Math.hypot(a-x,b-z),width,.18,material,y,parent,false);o.rotation.y=-Math.atan2(b-z,a-x);return o}
  box(500,325,5000,5000,2,m.ground,-2,world,false);
  for(const [x,z,w,d] of plots)box(x+w/2,z+d/2,w,d,.65,m.concrete,0,world,false);
- for(const [x,z,a,b] of roads){strip(x,z,a,b,31,m.edge,.07);strip(x,z,a,b,22,m.road,.28);
-  const len=Math.hypot(a-x,b-z);for(let j=10;j+8<len;j+=24)strip(x+(a-x)*j/len,z+(b-z)*j/len,x+(a-x)*(j+8)/len,z+(b-z)*(j+8)/len,1,m.paint,.53)}
- strip(618,407,618,500,18,m.road,.55);
+ // Pave above the apron surface (y=.65), with seamless corner and T-junction unions.
+ function roadSurface(segments,width,y,material){
+  const vertices=[];
+  for(const [x,z,a,b] of roadTiles(segments,width))vertices.push(x,y,z,x,y,b,a,y,b,x,y,z,a,y,b,a,y,z);
+  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
+  const surface=new T.Mesh(geometry,material);surface.receiveShadow=true;world.add(surface);
+ }
+ const paved=[...roads,taxiway];
+ roadSurface(paved,31,.70,m.edge);roadSurface(paved,22,.74,m.road);
+ for(const segment of roads){
+  const [x,z,a,b]=segment,len=Math.hypot(a-x,b-z),others=paved.filter(r=>r!==segment);
+  for(let j=10;j+8<len-4;j+=24){
+   const u=(j+4)/len,px=x+(a-x)*u,pz=z+(b-z)*u;
+   if(onRoad(px,pz,others,34))continue; // no stray stripes through intersections
+   strip(x+(a-x)*j/len,z+(b-z)*j/len,x+(a-x)*(j+8)/len,z+(b-z)*(j+8)/len,1,m.paint,.76);
+  }
+ }
+ // A separate marked taxiway, never used by ambient road traffic.
+ strip(618,426,618,463,1.3,m.orange,.76);
+ for(const z of [448,452])strip(610,z,626,z,1.5,m.orange,.76);
+ // Short paved entrances, not disconnected roads pointing at the runway.
+ for(const x of [230,585])box(x,397,24,17,.67,m.concrete,0,world,false);
  const runway=group(380,530,.7);runway.rotation.y=6*Math.PI/180;
  box(0,0,700,84,.5,m.edge,0,runway,false);box(0,0,684,70,.4,m.road,.5,runway,false);
  for(let x=-280;x<300;x+=48)box(x,0,22,2,.12,m.paint,1,runway,false);
@@ -95,7 +139,7 @@ export async function createCampus3D(campus,onReady,onFailure){
  instances(sphere,m.rock,rocks,other,(o,[x,z,r],i)=>{o.position.set(x,r*.25,z);o.scale.set(r,r*.6,r*.8);o.rotation.y=i});
  for(let i=0;i<8;i++)mesh(sphere,mat(0x52674c),45+i*125,-12,-90,80+i%3*30,27,75,earth,false);
  const lights=[];
- for(const [x,z] of [[116,103],[350,103],[458,103],[714,103],[751,195],[751,286],[751,365],[858,410],[231,430],[618,430],[364,235],[448,235],[468,371],[716,371],[789,253],[879,365]]){
+ for(const [x,z] of [[119,85],[350,85],[458,85],[714,85],[771,195],[771,286],[771,365],[870,427],[231,423],[640,430],[364,254],[448,254],[468,423],[716,423],[789,253],[879,365]]){
   cyl(x,z,.8,12,m.steel,1);box(x+2,z,5,2,1,m.steel,12);box(x+4,z,2,2,.7,glow,11.4)}
  for(const [x,z] of [[230,215],[585,215],[230,365],[585,375],[850,535],[832,343]]){const l=new T.PointLight(0xffd3a0,0,105,2);l.position.set(x,19,z);world.add(l);lights.push(l)}
  function vehicle(color,truck=false){const g=group();box(0,0,truck?7:5,truck?14:9,2.8,mat(color),1.3,g);box(0,truck?4:0,4.5,4,2.6,m.glass,4,g);
@@ -103,14 +147,14 @@ export async function createCampus3D(campus,onReady,onFailure){
   for(const x of [-2.6,2.6])for(const z of [-3,3]){const wheel=cyl(x,z,1.4,1.1,m.rubber,.15,g);wheel.rotation.z=Math.PI/2;wheel.position.y=1.35}
   for(const x of [-1.6,1.6])box(x,truck?7.2:4.7,.9,.5,.8,glow,2,g,false);return g}
  for(const [x,z] of [[144,218],[171,218],[488,218],[513,218],[147,375],[493,375]]){const car=vehicle(0x819eab);car.position.set(x,.8,z);car.rotation.y=Math.PI/2;for(let i=-1;i<=1;i++)box(x+i*10,z,.5,14,.1,m.paint,.7,world,false)}
- const loops=[[[230,103],[751,103],[751,235],[230,235]],[[230,235],[618,235],[618,371],[230,371]],[[751,108],[751,376],[852,376],[852,435],[844,435],[844,384],[743,384],[743,108]]];
+ const loops=vehicleRoutes;
  const actors=[];
  for(let i=0;i<6;i++)actors.push({g:vehicle([0xd4aa63,0xc1d0d2,0x7895a6][i%3],i%2===0),path:loops[i%3],speed:13+i%3*3,offset:i*83});
  function person(i){const g=group(),suit=mat([0xe1b76b,0xd1dbe2,0x86b1bb][i%3]);
   box(0,0,2.1,1.25,2.6,suit,2.2,g);mesh(sphere,m.white,0,5.45,0,.88,.88,.88,g);box(0,.75,1.1,.3,.75,m.dark,5.05,g);
   const legs=[-1,1].map(s=>{const p=group(s*.55,0,2.2,g);box(0,0,.7,.75,2,suit,-2,p);return p});
   const arms=[-1,1].map(s=>{const p=group(s*1.3,0,4.5,g);box(0,0,.65,.7,1.9,suit,-1.9,p);return p});return {g,legs,arms}}
- const footpaths=[[[150,211],[313,211],[313,226],[150,226]],[[481,211],[679,211],[679,226],[481,226]],[[140,391],[318,391],[318,408],[140,408]],[[480,390],[695,390],[695,409],[480,409]],[[764,400],[904,400],[904,426],[764,426]]];
+ const footpaths=[[[185,211],[313,211],[313,223],[185,223]],[[535,211],[679,211],[679,223],[535,223]],[[140,383],[318,383],[318,387],[140,387]],[[480,383],[695,383],[695,387],[480,387]],[[775,438],[837,438],[837,448],[775,448]]];
  for(let i=0;i<15;i++)actors.push({...person(i),path:footpaths[i%5],speed:3+i%3*.55,offset:i*29});
  let frame=0,last=0,elapsed=0,visible=false,ready=false,dead=false,dirty=true;
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),buttons=[...campus.querySelectorAll('.facility')];

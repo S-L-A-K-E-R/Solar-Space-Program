@@ -31,3 +31,11 @@ Run npm test for solar geometry, SVG fallback and waypoint interpolation.
 Playwright covers keyboard navigation, simulation time, save persistence,
 responsive layout and blocked-CDN fallback. Visual WebGL review remains
 recommended.
+
+## Road and landscaping polish
+
+The 3D campus uses joined, non-overlapping road surfaces above the concrete
+aprons, clear intersection markings, a central utility access road and a
+separate marked hangar taxiway. The contract-office runway-facing stub is
+removed. Traffic follows the revised roads, lamps sit on verges, and vegetation
+is excluded from the central corridor, coastal bend and launch approach.
