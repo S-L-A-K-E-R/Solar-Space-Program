@@ -1,12 +1,14 @@
 import {P} from './physics.mjs';
 import {G} from './game.mjs';
 import {N} from './network.mjs';
+import {I} from './infrastructure.mjs';
 function operations(P,G,N){
  const MAX_TIME=2524608000,MAX_WINDOW=7*P.DAY,live=f=>!f.recovered&&f.state.status!=='destroyed',flying=f=>live(f)&&f.state.status==='flight';
  function events(g,until=MAX_TIME){const out=[],push=e=>{if(e.t>=g.time-1e-5&&e.t<=until)out.push(e)};
  for(const f of g.fleet.filter(flying)){for(const [index,n] of f.nodes.entries()){const kind=n.kind||'burn',base={vessel:f.id,name:f.name,index,kind,ref:n.ref};push({...base,t:n.start,type:'start',title:kind+' begins'});push({...base,t:n.start+n.duration,type:'end',title:kind+' ends'})}}
+ for(const h of g.infrastructure?.hubs||[])if(h.project)push({t:h.project.end,type:'construction',title:I.buildings[h.project.kind].name+' complete',name:h.site,vessel:null});
  for(const c of g.contracts)if(c.state==='accepted'&&c.deadline>0)push({t:c.accepted+c.deadline,type:'deadline',title:c.title,name:c.sponsor,vessel:c.vessel||null});
- return out.sort((a,b)=>a.t-b.t||({end:0,deadline:1,start:2}[a.type]-{end:0,deadline:1,start:2}[b.type])||a.name.localeCompare(b.name))}
+ return out.sort((a,b)=>a.t-b.t||({end:0,construction:1,deadline:2,start:3}[a.type]-{end:0,construction:1,deadline:2,start:3}[b.type])||a.name.localeCompare(b.name))}
  function next(g){return events(g).find(e=>e.t>g.time+1e-5)||null}
  function overview(g){const active=g.fleet.filter(live),relays=active.filter(f=>f.relay).map(f=>({...f,range:G.specs(f.design).range})),rows=active.map(f=>{const s=f.state,d=G.vesselSpecs(g,f),near=P.nearest(s.p,s.t),fuel=P.totalFuel(s,d),fuelRatio=d.fuel?fuel/d.fuel:0,energyRatio=d.energy?s.energy/d.energy:0,route=N.route(s,d,relays.filter(v=>v.id!==f.id),s.t),alerts=[];
  const warn=(code,severity,text)=>alerts.push({code,severity,text,vessel:f.id,name:f.name});
@@ -26,7 +28,7 @@ function operations(P,G,N){
  function commit(g,result,target){const outcomes=assess(g,result,target),draft=JSON.parse(JSON.stringify(g));draft.time=target;
  for(const x of result.results){const v=draft.fleet.find(v=>v.id===x.id);G.evaluate(draft,v,x.plan.points);v.state=x.plan.points.at(-1);v.nodes=v.state.status==='flight'?v.nodes.filter(n=>n.start+n.duration>target&&!(n.kind==='stage'&&n.start<target)).map(n=>({...n,duration:n.start<target?n.start+n.duration-target:n.duration,start:Math.max(n.start,target)})):[];if(v.state.status!=='flight'){v.relay=false;G.note(draft,v.name+(v.state.status==='destroyed'?' lost near ':' landed on ')+v.state.body+(v.state.failure?' ('+v.state.failure+')':''))}}
  for(const v of draft.fleet)if(live(v)&&v.state.status==='landed'&&v.state.t<target){const pts=P.surfaceAdvance(v.state,G.vesselSpecs(draft,v),target,v.surfaceLab);G.evaluate(draft,v,pts);v.state=pts.at(-1)}
- G.expire(draft);if(!G.valid(draft))throw Error('Resulting fleet state failed validation; no changes applied.');return {game:draft,outcomes}}
+ for(const event of I.advance(draft,g.time,target))G.note(draft,'Construction complete: '+event.site+' / '+I.buildings[event.kind].name+' L'+event.level);G.expire(draft);if(!G.valid(draft))throw Error('Resulting fleet state failed validation; no changes applied.');return {game:draft,outcomes}}
  return {MAX_TIME,MAX_WINDOW,live,flying,events,next,overview,request,assess,safeWindow,commit}
 }
 export const O=operations(P,G,N);

@@ -54,7 +54,7 @@ export function career(P,specs){
   c.vessel=id||null;c.dwell=0;
  }
  function assignLaunch(g,f){for(const c of g.contracts)if(c.state==='accepted'&&!c.vessel)assign(g,c,f.id,true)}
- function activeMass(g,f){return assigned(g,f).reduce((a,c)=>a+(c.cargoLoaded&&c.payload?c.mass||0:0),0)+(f.samples||[]).length*5}
+ function activeMass(g,f){return assigned(g,f).reduce((a,c)=>a+(c.cargoLoaded&&c.payload?c.mass||0:0),0)+(f.samples||[]).length*5+(f.freight||0)}
  function vesselSpecs(g,f){const d=specs(f.design),mass=activeMass(g,f);return {...d,dry:d.dry+mass,stages:d.stages?.map(s=>({...s,dry:s.dry+mass}))}}
  function evaluate(g,f,points){
   if(!points.length)return;const d=specs(f.design);
