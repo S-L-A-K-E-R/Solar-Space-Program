@@ -20,8 +20,10 @@ function archive(storage,G,now=()=>Date.now(),id=()=>globalThis.crypto?.randomUU
  function get(key){const s=state?.slots.find(s=>s.id===key);if(!s)throw Error('Save not found');return checked(s.game)}
  // Explicit recovery only: caller must offer a raw backup and confirmation.
  function recover(g,label){if(!blocked)throw Error('Archive is not blocked; import into a new slot instead.');const s=slot(g,label),next={version:1,active:s.id,slots:[s]};if(!envelope(next))throw Error('Invalid recovery archive.');if(storage.getItem(KEY)!==raw)throw Error('Archive changed in another tab. Reload first.');const encoded=JSON.stringify(next);storage.setItem(KEY,encoded);raw=encoded;state=next;blocked=null;return load()}
+ function isArchive(x){try{return envelope(x)}catch{return false}}
+ function importArchive(x){if(!isArchive(x))throw Error('Invalid full archive.');const imported=clone(x);if(blocked){if(storage.getItem(KEY)!==raw)throw Error('Archive changed in another tab. Reload first.');const encoded=JSON.stringify(imported);storage.setItem(KEY,encoded);raw=encoded;state=imported;blocked=null;return load()}if(!state)throw Error('Archive unavailable');if(state.slots.length+imported.slots.length>MAX)throw Error('Import exceeds the 20-slot limit. Export and remove unused slots first.');const next=clone(state);for(const s of imported.slots){const old=s.id;s.id=id();next.slots.push(s);if(old===imported.active)next.active=s.id}write(next);return load()}
  function issue(){return blocked}
  function rawBackup(){return storage.getItem(KEY)??storage.getItem(G.KEY)}
- return {boot,load,active,list,save,add,switchTo,rename,checkpoint,restore,remove,get,recover,issue,rawBackup}
+ return {boot,load,active,list,save,add,switchTo,rename,checkpoint,restore,remove,get,recover,isArchive,importArchive,issue,rawBackup}
 }
 export {archive};

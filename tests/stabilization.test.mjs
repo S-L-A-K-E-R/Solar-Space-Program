@@ -36,3 +36,8 @@ test('fleet commit does not alias the worker prediction and polar local directio
  const s={...f.state,p:P.add(P.position('Earth',g.time),[0,0,P.byName.Earth.radius+250000]),v:P.velocity('Earth',g.time)};
  const n={frame:'local',ref:'Earth',pitch:90,yaw:0};assert.ok(Math.abs(P.len(P.direction(s,n))-1)<1e-8);assert.ok(Math.abs(P.len(P.direction(s,{...n,frame:'prograde'}))-1)<1e-8);
 });
+
+test('full archive round trip retains checkpoints and independent copies, rejects stale recovery',()=>{
+ const s=storage();let id=0;const make=()=>archive(s,G,()=>1,()=>String(++id)),a=make();const g=a.boot();g.money=12345;a.checkpoint(g);const second=a.add(G.fresh('creative'),'Sandbox');const backup=JSON.parse(s.getItem(KEY));assert.ok(a.isArchive(backup));assert.equal(a.importArchive(backup).mode,second.mode);assert.equal(a.list().length,4);assert.equal(new Set(a.list().map(x=>x.id)).size,4);assert.equal(a.list().filter(x=>x.checkpoint).length,2);assert.equal(a.restore(a.list().find(x=>x.checkpoint).id).money,12345);
+ const blocked=storage();blocked.setItem(KEY,'corrupt');const b=archive(blocked,G);b.boot();assert.ok(b.issue());assert.equal(b.importArchive(backup).mode,'creative');assert.equal(b.list().length,2);assert.equal(b.issue(),null);assert.equal(b.restore(b.list().find(x=>x.checkpoint).id).money,12345);
+});
