@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {relief} from '../src/surface-view.mjs';
+test('procedural terrain is deterministic, finite and body-specific',()=>{for(const body of ['Earth','Moon','Mars','Europa','Titan'])for(let x=-10;x<=10;x++){const a=relief(body,x,3);assert.ok(Number.isFinite(a));assert.equal(a,relief(body,x,3))}assert.notEqual(relief('Mars',2,3),relief('Europa',2,3))});

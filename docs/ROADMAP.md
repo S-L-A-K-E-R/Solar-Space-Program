@@ -29,5 +29,8 @@ Implemented: independent local slots, migration, checkpoints, backups, optimisti
 ## 0.5: spacecraft engineering 2.0 (implemented vertical slice)
 Modular part graph, axial and ring sockets, radial and planar symmetry, engine families, compact/standard tanks, up to four independent stages, interactive 3D assembly, selection fallback, undo/redo, real-time engineering stats and shared flight geometry. See [building guide](V0.5.md). Remaining: arbitrary branch move/rotation, lateral tanks and crossfeed, mesh collision, structural and attitude simulation, more aerodynamic fidelity, browser end-to-end tests.
 
+## 0.6: planetary exploration (implemented vertical slice)
+Eight additional moons, geographic site launch/landing guidance, atlas, regional surveys, three new contracts, procedural terrain and body-specific environments. See [release notes](V0.6.md). Remaining: precision moon ephemerides, actual terrain, terrain collision, surface traversal, physical outposts and richer atmosphere.
+
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

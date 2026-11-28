@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.5 — spacecraft engineering 2.0.**
+**Alpha 0.6 — planetary exploration.**
+
+See [v0.6 release notes](docs/V0.6.md).
 
 See [v0.5 release notes and building guide](docs/V0.5.md).
 
@@ -83,3 +85,6 @@ Color-coded orbital guides, independent planet forecasts, a camera-responsive st
 
 ### Interactive manoeuvre gizmo
 Select a burn and drag its six colored orbital-axis handles to edit its finite-burn vector. Hold Shift for fine adjustment. Live prediction runs while dragging. See [controls and physics](docs/MANOEUVRES.md).
+
+### Planetary exploration
+Eight additional moons, a planetary atlas, geographic launch and landing targets, regional science surveys and procedural surface environments. See [v0.6](docs/V0.6.md) for physics assumptions and controls.
