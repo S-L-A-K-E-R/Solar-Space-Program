@@ -50,7 +50,7 @@ function engineering(){
   const {layout,maxStage}=inspect(parts),groups=Array.from({length:maxStage+1},()=>({mass:0,fuel:0,thrust:0,flow:0,cost:0,area:0}));let energy=0,solar=0,draw=0,range=0,hasGear=false,hasChute=false;
   for(const p of layout){const c=catalog[p.type],g=groups[p.stage];g.mass+=c.mass;g.fuel+=c.fuel||0;g.thrust+=c.thrust||0;g.flow+=c.thrust?c.thrust/(c.isp*G0):0;g.cost+=c.cost;g.area=Math.max(g.area,Math.PI*(Math.hypot(p.pos[0],p.pos[2])+c.r)**2);energy+=c.energy||0;solar+=c.solar||0;draw+=c.draw||0;range+=(c.range||0)*AU;hasGear||=p.type==='gear';hasChute||=p.type==='chute'}
   if(requireFlight&&groups.some(g=>g.fuel<=0||g.thrust<=0))throw Error('Every stage needs at least one tank and an engine.');
-  let carried=0,stages=[];for(const g of groups){stages.unshift({fuel:g.fuel,dry:g.mass+carried,thrust:g.thrust,isp:g.flow?g.thrust/(g.flow*G0):1,area:Math.max(.5,g.area)});carried+=g.mass+g.fuel}
+  let carried=0,carriedArea=0,stages=[];for(const g of groups){stages.unshift({fuel:g.fuel,dry:g.mass+carried,thrust:g.thrust,isp:g.flow?g.thrust/(g.flow*G0):1,area:Math.max(.5,g.area,carriedArea)});carriedArea=Math.max(carriedArea,g.area);carried+=g.mass+g.fuel}
   const total=k=>groups.reduce((s,g)=>s+g[k],0),initial=stages[0],dv=stages.reduce((s,x)=>s+x.isp*G0*Math.log((x.dry+x.fuel)/x.dry),0);
   return {dry:total('mass'),fuel:total('fuel'),cost:total('cost'),thrust:initial.thrust,isp:initial.isp,area:initial.area,energy,solar,draw,range,hasGear,hasChute,stages,deltaV:dv}
  }
