@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.4 — connected explorers and save archives.**
+**Alpha 0.5 — spacecraft engineering 2.0.**
+
+See [v0.5 release notes and building guide](docs/V0.5.md).
 
 See [v0.4 release notes and cloud setup](docs/V0.4.md).
 
@@ -35,6 +37,10 @@ index.html / style.css   semantic UI and responsive layout
 src/
   physics.mjs           SI units, planetary positions, RK4, events, resource model
   game.mjs              blueprints, fleet and legacy schema
+  engineering.mjs       part catalog, socket graph and stage physics
+  engineering-ui.mjs    assembly workspace and draft history
+  engineering-view.mjs  interactive WebGL socket editor
+  part-view.mjs         shared procedural part geometry
   archive.mjs           local expedition slots and checkpoints
   cloud.mjs             optional OAuth and versioned cloud backups
   career.mjs            mission lifecycle, discoveries and research
@@ -51,7 +57,7 @@ docs/                   model assumptions and development roadmap
 - This is a vertical slice, not a finished game or an exact astronomical simulator. See [physics assumptions](docs/PHYSICS.md).
 - The map projects 3D coordinates into a 360° perspective view with near/side frustum clipping. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
 - Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
-- The construction system is count-based with symmetry guides and functional two-stage separation; there is no arbitrary geometric part attachment yet.
+- The modular builder supports explicit parent/socket part graphs, mirrored placement and up to four stages. Classic count-based designs retain their original behavior. No arbitrary freeform part transform, structural stress or rigid-body flight simulation.
 - Local save archive supports named slots, checkpoints and JSON export/import. Optional Google/GitHub OAuth and private Supabase cloud backups are implemented but disabled until a project is configured. Never place OAuth secrets or personal access tokens in frontend code.
 - No gameplay telemetry is collected. Optional cloud authentication is used only if configured; transfers are explicit. Optional 3D CDN receives a normal asset request.
 

@@ -37,6 +37,7 @@ export function mountEngineering(host,{game,onSave,onLegacy}){
  $('engineeringCatalog').onclick=e=>{const b=e.target.closest('[data-type]');if(b)pickType(b.dataset.type)};
  $('engineeringCatalog').ondragstart=e=>{const b=e.target.closest('[data-type]');if(!b||!allowed(b.dataset.type)){e.preventDefault();return}type=b.dataset.type;e.dataTransfer.setData('text/plain',type);e.dataTransfer.effectAllowed='copy';// do not replace the drag source during the native gesture
  sockets=E.sockets(parts,type).filter(s=>{try{E.attach(parts,s.parent,s.socket,type,mode,symmetry);return true}catch{return false}});view?.update({parts,selected,sockets,mode,symmetry,initialized:true},false)};
+ $('engineeringCatalog').ondragend=()=>refresh();
  $('engineeringTree').onclick=e=>{const b=e.target.closest('[data-id]');if(b)select(b.dataset.id)};
  $('engineeringMode').onchange=e=>{mode=e.target.value;refresh()};$('engineeringCount').onchange=e=>{symmetry=+e.target.value;refresh()};
  $('engineeringAttach').onclick=()=>{const s=sockets[+$('engineeringSocket').value];if(s)attach(s)};

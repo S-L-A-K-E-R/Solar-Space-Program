@@ -26,5 +26,8 @@ Narrative factions and characters, mission chains, science sample inventories an
 ## 0.4: persistence (local complete, cloud integration awaiting configuration)
 Implemented: independent local slots, migration, checkpoints, backups, optimistic stale-tab detection, optional Supabase Google/GitHub PKCE auth, owner-only RLS migration, explicit revision-guarded cloud transfers and deletion. See [release notes and setup](V0.4.md). Remaining: provision backend, verify real OAuth and RLS isolation, self-service account deletion, true multi-tab locking, automatic sync and offline reload. No secrets in static site.
 
+## 0.5: spacecraft engineering 2.0 (implemented vertical slice)
+Modular part graph, axial and ring sockets, radial and planar symmetry, engine families, compact/standard tanks, up to four independent stages, interactive 3D assembly, selection fallback, undo/redo, real-time engineering stats and shared flight geometry. See [building guide](V0.5.md). Remaining: arbitrary branch move/rotation, lateral tanks and crossfeed, mesh collision, structural and attitude simulation, more aerodynamic fidelity, browser end-to-end tests.
+
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.
