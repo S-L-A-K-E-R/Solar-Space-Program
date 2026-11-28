@@ -9,7 +9,7 @@ function archive(storage,G,now=()=>Date.now(),id=()=>crypto.randomUUID()){
  function boot(){try{raw=storage.getItem(KEY);if(raw!==null){const x=JSON.parse(raw);if(!envelope(x))throw Error('Archive is damaged. Existing data has been preserved.');state=x;return load()}const old=storage.getItem(G.KEY);const g=old===null?G.fresh():JSON.parse(old);if(!validGame(g))throw Error('Legacy save is damaged. Existing data has been preserved.');const s=slot(g,old===null?'First expedition':'Migrated expedition');write({version:1,active:s.id,slots:[s]});return load()}catch(e){blocked='Local archive unavailable: '+e.message;return G.fresh()}}
  function load(){return G.migrate(checked(state.slots.find(s=>s.id===state.active).game))}
  function active(){return state?.active||null}
- function list(){return clone(state?.slots||[]).map(({game,checkpoint,...s})=>({...s,mode:game.mode,time:game.time,fleet:game.fleet.length,progress:game.progress,checkpoint:!!checkpoint}))}
+ function list(){return (state?.slots||[]).map(({game,checkpoint,...s})=>({...s,mode:game.mode,time:game.time,fleet:game.fleet.length,progress:game.progress,checkpoint:!!checkpoint}))}
  function save(g){if(!state||blocked)throw Error(blocked||'Archive unavailable');const s=state.slots.find(s=>s.id===state.active);if(JSON.stringify(s.game)===JSON.stringify(g))return;const next=clone(state),v=next.slots.find(s=>s.id===next.active);v.game=checked(g);v.updated=now();write(next)}
  function add(g,label){if(!state||blocked)throw Error(blocked||'Archive unavailable');if(state.slots.length>=MAX)throw Error('20-slot limit reached. Export and remove an unused slot first.');const next=clone(state),s=slot(g,label);next.slots.push(s);next.active=s.id;write(next);return load()}
  function switchTo(key){const next=clone(state);if(!next.slots.some(s=>s.id===key))throw Error('Save not found');next.active=key;write(next);return load()}
@@ -19,6 +19,7 @@ function archive(storage,G,now=()=>Date.now(),id=()=>crypto.randomUUID()){
  function remove(key){if(key===state.active)throw Error('Switch to another expedition first.');const next=clone(state);next.slots=next.slots.filter(s=>s.id!==key);write(next)}
  function get(key){const s=state?.slots.find(s=>s.id===key);if(!s)throw Error('Save not found');return checked(s.game)}
  function issue(){return blocked}
- return {boot,load,active,list,save,add,switchTo,rename,checkpoint,restore,remove,get,issue}
+ function rawBackup(){return storage.getItem(KEY)??storage.getItem(G.KEY)}
+ return {boot,load,active,list,save,add,switchTo,rename,checkpoint,restore,remove,get,issue,rawBackup}
 }
 export {archive};

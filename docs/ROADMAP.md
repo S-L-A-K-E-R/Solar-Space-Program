@@ -23,8 +23,8 @@ Implemented: named sponsors, eleven templates, cargo mass, return missions, sate
 Remaining career targets:
 Narrative factions and characters, mission chains, science sample inventories and return, tourism itinerary, satellite placement and relay commissioning, perishable delivery payloads, research tree with buildings and base expansion, budget balancing and mission failures. Track each vessel's active objective and permit assignment anywhere; add crew, cargo, labs and persistent surface operations. Add proper base 3D environment, terrain and buildings.
 
-## 0.4: persistence
-Provider auth (Google/GitHub first) with a backend such as Supabase or Firebase; private per-user data and server-enforced authorization, versioned save schema, cloud conflicts and backups; explicit consent and account deletion. OAuth identity is not inherently file storage. Reddit is not a suitable general cloud save store. No secrets in static site. Consider optional Google Drive app-data export with separate consent.
+## 0.4: persistence (local complete, cloud integration awaiting configuration)
+Implemented: independent local slots, migration, checkpoints, backups, optimistic stale-tab detection, optional Supabase Google/GitHub PKCE auth, owner-only RLS migration, explicit revision-guarded cloud transfers and deletion. See [release notes and setup](V0.4.md). Remaining: provision backend, verify real OAuth and RLS isolation, self-service account deletion, true multi-tab locking, automatic sync and offline reload. No secrets in static site.
 
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

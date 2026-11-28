@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.3 — space agency and career depth.**
+**Alpha 0.4 — connected explorers and save archives.**
+
+See [v0.4 release notes and cloud setup](docs/V0.4.md).
 
 See [v0.3 release notes](docs/V0.3.md) for contracts, science, relay routing and surface operations.
 
@@ -32,7 +34,9 @@ The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 
 index.html / style.css   semantic UI and responsive layout
 src/
   physics.mjs           SI units, planetary positions, RK4, events, resource model
-  game.mjs              blueprints, fleet and saves
+  game.mjs              blueprints, fleet and legacy schema
+  archive.mjs           local expedition slots and checkpoints
+  cloud.mjs             optional OAuth and versioned cloud backups
   career.mjs            mission lifecycle, discoveries and research
   network.mjs           communication relay graph
   worker.mjs            background trajectory computation
@@ -48,8 +52,8 @@ docs/                   model assumptions and development roadmap
 - The map projects 3D coordinates into a 360° perspective view with near/side frustum clipping. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
 - Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
 - The construction system is count-based with symmetry guides and functional two-stage separation; there is no arbitrary geometric part attachment yet.
-- Local save is a single versioned browser slot, with explicit export/import. OAuth sign-in and remote storage are not configured. Never place OAuth secrets or personal access tokens in frontend code.
-- No gameplay telemetry or third-party authentication is used. Optional 3D CDN receives a normal asset request.
+- Local save archive supports named slots, checkpoints and JSON export/import. Optional Google/GitHub OAuth and private Supabase cloud backups are implemented but disabled until a project is configured. Never place OAuth secrets or personal access tokens in frontend code.
+- No gameplay telemetry is collected. Optional cloud authentication is used only if configured; transfers are explicit. Optional 3D CDN receives a normal asset request.
 
 ## Hosting
 Repository currently private. GitHub Pages availability for private repositories depends on the owner's plan/settings. If eligible, enable **Settings → Pages → Deploy from a branch → main / root**. Otherwise use a private static host or local HTTP server. Do not make the repository public without the owner's choice. The test workflow does not deploy or change visibility.

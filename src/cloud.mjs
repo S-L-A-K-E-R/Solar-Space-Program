@@ -13,6 +13,6 @@ function cloudAdapter(client,G){
  return {list,create,replace,download,remove,clear};
 }
 export {cloudAdapter};
-export function configured(){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cloudConfig.url)&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(cloudConfig.publishableKey)}
+export function configured(config=cloudConfig){return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(config.url)&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey)}
 let pending;
 export async function connect(G){if(!configured())throw Error('Cloud service is not configured. Local saves are fully available.');if(!pending)pending=(async()=>{const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');const client=createClient(cloudConfig.url,cloudConfig.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return {client,api:cloudAdapter(client,G)}})().catch(e=>{pending=null;throw e});return pending}
