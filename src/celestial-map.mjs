@@ -1,7 +1,7 @@
 import {P} from './physics.mjs';
 function celestial(P){
- const periods={Mercury:87.969,Venus:224.701,Earth:365.256,Mars:686.98,Jupiter:4332.59,Saturn:10759.22,Uranus:30688.5,Neptune:60182,Moon:27.321661};
- const parent=name=>name==='Moon'?'Earth':'Sun',relative=(name,t,ref)=>P.sub(P.position(name,t),P.position(ref,t));
+ const periods={Mercury:87.969,Venus:224.701,Earth:365.256,Mars:686.98,Jupiter:4332.59,Saturn:10759.22,Uranus:30688.5,Neptune:60182,Moon:27.321661,...Object.fromEntries(Object.entries(P.satellites).map(([name,s])=>[name,s.period]))};
+ const parent=name=>name==='Moon'?'Earth':P.satellites[name]?.parent||'Sun',relative=(name,t,ref)=>P.sub(P.position(name,t),P.position(ref,t));
  // Parent-relative guides and moving-frame forecasts are different layers.
  function guide(name,t,samples=256){const period=periods[name];if(!period)return [];return Array.from({length:samples+1},(_,i)=>relative(name,t+period*P.DAY*i/samples,parent(name)))}
  function future(name,ref,start,seconds,samples=128){if(name===ref||seconds<=0)return [];return Array.from({length:samples+1},(_,i)=>{const t=start+seconds*i/samples;return {t,p:relative(name,t,ref)}})}
