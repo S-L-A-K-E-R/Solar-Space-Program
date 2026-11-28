@@ -44,6 +44,9 @@ Persistent site depots, three-level facilities, scheduled construction, power-li
 ## 0.9.1: pre-1.0 stabilization
 Targeted fixes to local recovery, save validation, limits, duplicate active contracts, camera input, manoeuvre editing, first-flight guide, renderer cleanup and responsive layout. See [stabilization notes](V0.9.1.md). Automated coverage expanded; browser and profiling results must be verified before release.
 
+## 0.9.2: flight reliability and release testing
+Stable-coast performance, bounded secondary previews, launch cost estimates, trainer blueprint, cross-tab stale-save protection, multi-browser smoke tests and numerical/mission regression scenarios. See [validation notes](V0.9.2.md).
+
 ## 1.0: polish and stabilization (in progress)
 User feedback, end-to-end gameplay review, deeper balancing, accessibility and performance measurements. No claim of finished production readiness until tested.
 

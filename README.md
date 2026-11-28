@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.9.1 — pre-1.0 stabilization.**
+**Alpha 0.9.2 — flight reliability and release testing.**
+
+See [v0.9.2 validation notes](docs/V0.9.2.md).
 
 See [v0.9.1 stability notes, test instructions and remaining release gates](docs/V0.9.1.md).
 
