@@ -10,8 +10,8 @@ export function career(P,specs){
  'FRONTIER WORKS':{contact:'Ravi Calder',role:'Infrastructure lead',line:'A foothold today, a city tomorrow.'}
  };
  const missions=[
- {sponsor:'ORBITAL UNION',title:'First light',type:'orbit',body:'Earth',target:200000,reward:28000,science:10,rank:0,description:'Establish a stable Earth orbit above the target altitude.'},
- {sponsor:'HELIO RESEARCH',title:'Atmospheric frontier',type:'altitude',body:'Earth',target:100000,reward:16000,science:5,rank:0,description:'Reach the target altitude above Earth.'},
+ {sponsor:'ORBITAL UNION',title:'First light',type:'orbit',body:'Earth',target:200000,reward:36000,science:10,rank:0,description:'Establish a stable Earth orbit above the target altitude.'},
+ {sponsor:'HELIO RESEARCH',title:'Atmospheric frontier',type:'altitude',body:'Earth',target:100000,reward:18000,science:5,rank:0,description:'Reach the target altitude above Earth.'},
  {sponsor:'UB3R_SP4CE',title:'Pizza in the sky',type:'delivery',body:'Earth',target:150000,reward:22000,science:6,rank:0,deadline:5400,payload:'pizza',mass:20,description:'Load a hot pizza at a base, then deliver it into a safe Earth orbit before it expires.'},
  {sponsor:'AURORA TOURS',title:'Window seat',type:'tour',body:'Earth',target:250000,reward:34000,science:12,rank:0,required:1800,payload:'passengers',mass:160,description:'Board tourists at a base, spend the required time in a safe Earth orbit, then return safely to Earth.'},
  {sponsor:'DEEP SIGNAL',title:'Network starter',type:'satellite',body:'Earth',target:500000,reward:54000,science:18,rank:1,description:'Park an antenna-equipped spacecraft in the target altitude band, then commission it as a relay.'},

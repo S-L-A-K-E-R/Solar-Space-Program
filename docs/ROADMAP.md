@@ -41,8 +41,11 @@ Full-width fleet command center, current connectivity and alerts, shared manoeuv
 ## 0.9: frontiers & infrastructure (implemented vertical slice)
 Persistent site depots, three-level facilities, scheduled construction, power-limited production, cargo mass, local refuelling, landed-vessel outpost founding, atlas integration and non-mutating infrastructure forecasts. Batch relay routing, fewer redundant discovery calculations and preview redraw throttling. See [release notes](V0.9.md). Remaining: physical colony layout, surface transport, docking, industrial chains, detailed economics and profiling.
 
-## 1.0: polish and stabilization (planned)
-User feedback, end-to-end gameplay review, fixes, balancing, accessibility, performance measurements, tutorial and save recovery. No claim of finished production readiness until tested.
+## 0.9.1: pre-1.0 stabilization
+Targeted fixes to local recovery, save validation, limits, duplicate active contracts, camera input, manoeuvre editing, first-flight guide, renderer cleanup and responsive layout. See [stabilization notes](V0.9.1.md). Automated coverage expanded; browser and profiling results must be verified before release.
+
+## 1.0: polish and stabilization (in progress)
+User feedback, end-to-end gameplay review, deeper balancing, accessibility and performance measurements. No claim of finished production readiness until tested.
 
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

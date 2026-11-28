@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.9 — frontiers & infrastructure.**
+**Alpha 0.9.1 — pre-1.0 stabilization.**
+
+See [v0.9.1 stability notes, test instructions and remaining release gates](docs/V0.9.1.md).
 
 See [v0.9 release notes and infrastructure guide](docs/V0.9.md).
 
@@ -85,7 +87,7 @@ docs/                   model assumptions and development roadmap
 - No gameplay telemetry is collected. Optional cloud authentication is used only if configured; transfers are explicit. Optional 3D CDN receives a normal asset request.
 
 ## Hosting
-Repository currently private. GitHub Pages availability for private repositories depends on the owner's plan/settings. If eligible, enable **Settings → Pages → Deploy from a branch → main / root**. Otherwise use a private static host or local HTTP server. Do not make the repository public without the owner's choice. The test workflow does not deploy or change visibility.
+To host the static game, enable **Settings → Pages → Deploy from a branch → main / root**. Alternatively use a local HTTP server. The regression workflow does not deploy or change visibility.
 
 ## Data
 Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). UI assets are original CSS and procedural geometry.
