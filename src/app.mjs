@@ -1,6 +1,7 @@
 import {P} from './physics.mjs';
 import {G} from './game.mjs';
 import {archive} from './archive.mjs';
+import {configured,connect} from './cloud.mjs';
 import {createMap} from './map.mjs';
 import {A} from './manoeuvre.mjs';
 import {N} from './network.mjs';
@@ -79,7 +80,7 @@ function archiveAction(fn){try{fn();renderArchive()}catch(e){archiveStatus(e.mes
 function activate(g){cancelPreview();game=g;draft={...game.designs[0]};designIndex=0;panel='contracts';$('menuDialog').close();if(game.scene==='flight'&&current()?.state.status==='flight')enterFlight();else enterBase()}
 function download(g,label){const url=URL.createObjectURL(new Blob([JSON.stringify(g,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='solar-explorers-'+String(label||'save').replace(/[^a-z0-9_-]+/gi,'-').slice(0,60)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $('save').onclick=()=>{if(save()){$('save').textContent='Saved';setTimeout(()=>{if(!$('save').classList.contains('danger'))$('save').textContent='Save'},1000)}};
-$('menu').onclick=()=>{if(!busy){map.cancelGesture();playing=false;save();renderArchive();$('menuDialog').showModal()}};
+$('menu').onclick=()=>{if(!busy){map.cancelGesture();playing=false;save();renderArchive();$('menuDialog').showModal();cloudAction(setupCloud)}};
 $('resume').onclick=()=>$('menuDialog').close();
 function newGame(mode){archiveAction(()=>{if(!save())throw Error('Current save failed. Export it first.');const n=prompt('Name your new expedition',mode==='career'?'New career':'Creative sandbox');if(n!==null)activate(vault.add(G.fresh(mode),n))})}
 $('career').onclick=()=>newGame('career');$('creative').onclick=()=>newGame('creative');
@@ -88,4 +89,22 @@ $('duplicate').onclick=()=>archiveAction(()=>{if(!save())throw Error('Current sa
 $('export').onclick=()=>download(game,$('slotName').textContent);
 $('import').onchange=async()=>{try{const f=$('import').files[0];if(!f||f.size>2000000)throw Error('Choose a save below 2 MB.');const x=JSON.parse(await f.text());if(!G.valid(x))throw Error('Invalid save schema.');if(!save())throw Error('Current save failed. Export it first.');activate(vault.add(G.migrate(x),f.name.replace(/\.json$/i,'')))}catch(e){archiveStatus(e.message)}finally{$('import').value=''}};
 window.addEventListener('storage',e=>{if(e.key==='solar-explorers.archive.v1'){archiveStatus('Archive changed in another tab. Export current game and reload before saving.');$('save').classList.add('danger');$('save').textContent='Reload required'}});
+
+// Cloud transfers are opt-in. A remote download always creates a new local slot.
+let cloud=null,cloudBusy=false,cloudRows=[],cloudUser=null;
+function cloudStatus(t){$('cloudStatus').textContent=t}
+function cloudControls(){const enabled=!!cloudUser&&!cloudBusy;for(const id of ['cloudUpload','cloudRefresh','cloudClear','cloudLogout'])$(id).disabled=!enabled;for(const id of ['cloudGoogle','cloudGithub'])$(id).disabled=!configured()||!!cloudUser||cloudBusy;$('cloudAccount').textContent=cloudUser?'Signed in · '+(cloudUser.email||'account'):'Not signed in'}
+async function cloudAction(fn){if(cloudBusy||busy)return;cloudBusy=true;cloudControls();try{await fn()}catch(e){cloudStatus(e.message)}finally{cloudBusy=false;cloudControls();renderCloudRows()}}
+function renderCloudRows(){const host=$('cloudList');host.replaceChildren();if(!cloudUser)return;for(const row of cloudRows){const el=document.createElement('div');el.className='archive-slot';const title=document.createElement('strong');title.textContent=row.name;const details=document.createElement('small');details.textContent='Revision '+row.revision+' · '+new Date(row.updated_at).toLocaleString();el.append(title,details);const buttons=document.createElement('div');buttons.className='archive-actions';for(const [label,fn] of [['Download as copy',async()=>{if(!save())throw Error('Current local save failed. Export it first.');const x=await cloud.api.download(row);activate(vault.add(G.migrate(x.game),x.name+' · cloud'))}],['Replace with active',async()=>{if(!confirm('Replace cloud revision '+row.revision+' of '+row.name+' with the active expedition?'))return;await cloud.api.replace(row,game,$('slotName').textContent);await refreshCloud();cloudStatus('Cloud revision updated.')}],['Delete',async()=>{if(confirm('Delete cloud backup '+row.name+'?')){await cloud.api.remove(row);await refreshCloud();cloudStatus('Cloud backup deleted.')}}]]){const b=document.createElement('button');b.textContent=label;b.disabled=cloudBusy;b.onclick=()=>cloudAction(fn);buttons.append(b)}el.append(buttons);host.append(el)}}
+async function refreshCloud(){cloudRows=await cloud.api.list();renderCloudRows()}
+async function setupCloud(){if(!configured()){cloudStatus('Cloud service not configured. Local play and JSON exports are available.');cloudControls();return}if(!cloud){cloud=await connect(G);cloud.client.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==cloudUser?.id){cloudRows=[];cloudUser=next;cloudControls();renderCloudRows()}else cloudUser=next});const {data,error}=await cloud.client.auth.getSession();if(error)throw Error(error.message);cloudUser=data.session?.user||null}cloudControls();if(cloudUser){await refreshCloud();cloudStatus('Private cloud backups ready. Transfers are manual.')}else cloudStatus('Sign in to enable cloud backups. No game data is uploaded until you choose Upload.')}
+async function login(provider){await setupCloud();if(!cloud)throw Error('Cloud service not configured.');if(!save())throw Error('Local save failed; export before signing in.');const redirectTo=location.origin+location.pathname;const {error}=await cloud.client.auth.signInWithOAuth({provider,options:{redirectTo}});if(error)throw Error(error.message)}
+$('cloudGoogle').onclick=()=>cloudAction(()=>login('google'));$('cloudGithub').onclick=()=>cloudAction(()=>login('github'));
+$('cloudRefresh').onclick=()=>cloudAction(async()=>{await refreshCloud();cloudStatus('Cloud list refreshed.')});
+$('cloudUpload').onclick=()=>cloudAction(async()=>{if(!confirm('Upload a private copy of the active expedition to your cloud account?'))return;await cloud.api.create(game,$('slotName').textContent);await refreshCloud();cloudStatus('Private cloud backup created.')});
+$('cloudLogout').onclick=()=>cloudAction(async()=>{const {error}=await cloud.client.auth.signOut({scope:'local'});if(error)throw Error(error.message);cloudUser=null;cloudRows=[];cloudStatus('Signed out. Local expeditions were not removed.')});
+$('cloudClear').onclick=()=>cloudAction(async()=>{if(!confirm('Permanently delete ALL cloud backups for this account? Local saves will remain.'))return;await cloud.api.clear();await refreshCloud();cloudStatus('All cloud backups deleted. This does not delete your sign-in account.')});
+cloudControls();
+if(configured()&&new URLSearchParams(location.search).has('code'))cloudAction(setupCloud);
+
 if(game.scene==='flight'&&current()?.state.status==='flight')enterFlight();else enterBase();
