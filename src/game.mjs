@@ -24,7 +24,7 @@ function gameModule(P){
  const evaluate=C.evaluate;
  function accept(g,id,vessel){const c=g.contracts.find(x=>x.id===id);if(!c||c.state!=='offered')throw Error('Contract not available');c.state='accepted';c.accepted=g.time;c.vessel=null;if(vessel)try{C.assign(g,c,vessel)}catch(e){c.state='offered';delete c.accepted;throw e}C.note(g,'Accepted '+c.title)}
  function refresh(g){g.round++;g.contracts=[...g.contracts.filter(c=>c.state!=='offered'),...offers(g.progress,g.round)]}
- const unlock=C.unlock;
+ function unlock(g,id){C.unlock(g,id);I.ensure(g)}
  return {...C,migrate,KEY,defaultDesign,specs,fresh,valid,load,save,starterNodes,launch,evaluate,accept,refresh,unlock}
 }
 export const G=gameModule(P);
