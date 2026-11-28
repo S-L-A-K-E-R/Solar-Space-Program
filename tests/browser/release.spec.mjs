@@ -5,7 +5,7 @@ const ready=page=>expect(page.locator('#predictionStatus')).toContainText('Live 
 test.beforeEach(async({page})=>{await page.route('https://cdn.jsdelivr.net/**',route=>route.abort())});
 test('full surface ascent and stage separation through flight controls',async({page})=>{
  test.setTimeout(120000);
- await page.goto('/');
+ await page.goto('/');await page.locator('#resume').click();
  await page.locator('#baseNav [data-panel="launch"]').click();
  await expect(page.locator('#launchQuote')).toContainText('51,400');
  await page.locator('#assisted').uncheck();
@@ -24,7 +24,7 @@ test('full surface ascent and stage separation through flight controls',async({p
  const end=await snapshot(page);expect(end.fleet.find(f=>f.id===end.active).state.stage).toBe(1);expect(end.fleet.every(f=>f.state.t===end.time)).toBeTruthy();
 });
 test('archive import, checkpoint copies and stale tab protection',async({page,context})=>{
- await page.goto('/');const second=await context.newPage();await second.goto('/');
+ await page.goto('/');await page.locator('#resume').click();const second=await context.newPage();await second.goto('/');await second.locator('#resume').click();
  await page.locator('#menu').click();await page.locator('#checkpoint').click();await expect(page.locator('#menuStatus')).toContainText('Checkpoint saved');
  await expect(second.locator('#save')).toHaveText('Reload required');await second.locator('#save').click();await expect(second.locator('#save')).toHaveText('Save failed');
  const raw=await page.evaluate(key=>localStorage.getItem(key),KEY);
@@ -35,6 +35,6 @@ test('archive import, checkpoint copies and stale tab protection',async({page,co
  await second.close();
 });
 for(const width of [390,768,1440])test('facility layout '+width+'px',async({page})=>{
- await page.setViewportSize({width,height:900});await page.goto('/');
+ await page.setViewportSize({width,height:900});await page.goto('/');await page.locator('#resume').click();
  for(const panel of ['contracts','hangar','operations','infrastructure','launch']){await page.locator('#baseNav [data-panel="'+panel+'"]').click();await expect(page.locator('#baseNav')).toBeVisible();const horizontal=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);expect(horizontal).toBeLessThanOrEqual(3)}
 });

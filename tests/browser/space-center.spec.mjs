@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('space center buildings are keyboard and pointer accessible and use simulation time',async({page})=>{
- await page.goto('/');
+ await page.goto('/');await page.locator('#resume').click();
  const map=page.locator('#baseMap');
  await expect(map.locator('.campus-building')).toHaveCount(5);
  const overview=page.locator('#baseNav [data-panel="overview"]');
@@ -24,7 +24,7 @@ test('space center buildings are keyboard and pointer accessible and use simulat
  await expect(map.locator('.campus-time')).toHaveText(after);
 });
 for(const width of [390,768,1440])test('space center campus fits '+width+'px',async({page})=>{
- await page.setViewportSize({width,height:900});await page.goto('/');
+ await page.setViewportSize({width,height:900});await page.goto('/');await page.locator('#resume').click();
  await page.locator('#baseNav [data-panel="overview"]').click();
  const map=page.locator('#baseMap');
  for(const facility of await map.locator('.facility').all())await expect(facility).toBeInViewport();
@@ -33,7 +33,7 @@ for(const width of [390,768,1440])test('space center campus fits '+width+'px',as
 
 test('campus remains navigable when Three.js cannot load',async({page})=>{
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',route=>route.abort());
- await page.goto('/');
+ await page.goto('/');await page.locator('#resume').click();
  const map=page.locator('#baseMap');
  await expect(map).toHaveAttribute('data-renderer','fallback');
  await page.locator('#baseNav [data-panel="overview"]').click();

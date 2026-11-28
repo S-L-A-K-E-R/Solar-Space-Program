@@ -3,7 +3,7 @@ test('career first flight, invalid node edit and persisted progress',async ({pag
  test.setTimeout(120000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
- await page.goto('/');
+ await page.goto('/');await page.locator('#resume').click();
  await page.getByRole('button',{name:'Start here · first flight guide'}).click();
  await expect(page.getByRole('heading',{name:'First flight / quick start'})).toBeVisible();
  await page.getByRole('button',{name:'Open contracts'}).click();
@@ -31,7 +31,7 @@ test('career first flight, invalid node edit and persisted progress',async ({pag
 test('small-screen facility navigation and keyboard-accessible assembly',async ({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
- await page.goto('/');
+ await page.goto('/');await page.locator('#resume').click();
  await page.locator('#baseNav [data-panel="hangar"]').click();
  await expect(page.locator('#engineeringAttach')).toBeVisible();
  await page.locator('#engineeringCatalog [data-type="tank"]').click();

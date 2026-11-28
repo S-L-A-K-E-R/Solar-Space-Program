@@ -1,0 +1,59 @@
+/* Native modal command layer over the live game scene. */
+:root{--command-ease:cubic-bezier(.45,0,.2,1);--command-time:380ms}
+.ui-icon{width:24px;height:24px;flex:0 0 auto;vertical-align:middle}
+#menu{display:flex;align-items:center;gap:8px;border-radius:3px}
+#menu .ui-icon{width:19px;height:19px;color:var(--cyan)}
+#menuDialog{position:fixed;inset:0 auto 0 0;margin:0;width:min(495px,100vw);max-width:100vw;height:100vh;height:100dvh;max-height:100dvh;padding:0;border:0;border-right:1px solid #6de5dc40;border-radius:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:linear-gradient(115deg,#0a1622 0%,#101f2a 72%,#162b36 100%);box-shadow:24px 0 90px #02080e80;scrollbar-width:thin;scrollbar-color:#36525d #101b25;transform:translateX(-100%);opacity:0;transition:transform var(--command-time) var(--command-ease),opacity var(--command-time) var(--command-ease),display var(--command-time) allow-discrete,overlay var(--command-time) allow-discrete}
+#menuDialog[open]{transform:translateX(0);opacity:1;animation:command-enter var(--command-time) var(--command-ease) both}
+@keyframes command-enter{from{transform:translateX(-100%);opacity:.25}to{transform:translateX(0);opacity:1}}
+#menuDialog::backdrop{background:linear-gradient(90deg,#040b13b3 0%,#0a14263b 68%,#09152520);backdrop-filter:blur(3px);opacity:0;transition:opacity var(--command-time) var(--command-ease),display var(--command-time) allow-discrete,overlay var(--command-time) allow-discrete}
+#menuDialog[open]::backdrop{opacity:1}
+@starting-style{#menuDialog[open]::backdrop{opacity:0}}
+.command-rail{min-height:100%;padding:clamp(22px,3vw,42px);position:relative;display:flex;flex-direction:column;gap:16px}
+.command-rail:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--cyan) 0 27%,#294956 27% 29%,transparent 29%);pointer-events:none}
+.command-brand{display:flex;align-items:center;gap:16px}
+.command-emblem{width:62px;height:62px;flex:0 0 auto;border:1px solid #6de5dc66;display:grid;place-items:center;border-radius:50%;color:var(--cyan);background:radial-gradient(circle,#2a5b6333,transparent)}
+.command-emblem .ui-icon{width:44px;height:44px}
+.command-brand span{font:10px monospace;letter-spacing:2px;color:var(--muted)}
+.command-brand h2{font-size:clamp(22px,4vw,34px);line-height:.94;letter-spacing:2px;margin:8px 0 0;font-weight:350}
+.command-brand h2 strong{display:block;color:var(--cyan);font-weight:850}
+.command-kicker{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-top:12px;border-top:1px solid #35505c;font:10px monospace;letter-spacing:1px;color:var(--muted)}
+.command-kicker span{color:var(--cyan);white-space:nowrap}
+.command-intro{font-size:18px;color:#d4e6ef;margin:0;letter-spacing:.15px}
+#menuDialog .archive-current{padding:10px 12px;margin:0;background:#21384455;border-left:2px solid var(--cyan);letter-spacing:1px}
+#menuDialog .archive-current strong{overflow-wrap:anywhere;margin-top:4px;letter-spacing:0}
+.command-group{display:flex;flex-direction:column;gap:3px}
+#menuDialog .command-action{display:flex;align-items:center;gap:13px;width:100%;margin:0;text-align:left;padding:12px 10px;background:transparent;border:0;border-bottom:1px solid #35505c80;border-radius:0;position:relative;color:var(--text);cursor:pointer;transition:background 180ms var(--command-ease),padding 180ms var(--command-ease),color 180ms var(--command-ease)}
+.command-action .ui-icon{color:var(--cyan)}
+.command-action span:nth-child(2){flex:1;min-width:0}
+.command-action b{display:block;font-size:14px;font-weight:650}
+.command-action small{display:block;font-size:11px;margin-top:3px;line-height:1.4}
+.command-arrow{color:var(--cyan);font-size:24px;opacity:.5;transform:translateX(-4px);transition:transform 180ms var(--command-ease),opacity 180ms var(--command-ease)}
+#menuDialog .command-primary .command-action{padding-block:15px}
+#menuDialog .command-primary b{font-size:18px}
+#menuDialog .command-resume{background:linear-gradient(100deg,#61e5da,#a4f2dd);color:#0c252d;border:0;border-left:4px solid #e3fff9;padding-left:13px}
+#menuDialog .command-resume :is(small,.ui-icon,.command-arrow){color:#24494f}
+#menuDialog .command-action:is(:hover,:focus-visible,:focus-within){background:#294953;padding-left:17px}
+#menuDialog .command-resume:is(:hover,:focus-visible){background:#b1fff1}
+.command-action:is(:hover,:focus-visible,:focus-within) .command-arrow{opacity:1;transform:translateX(0)}
+#menuDialog .command-action input{display:block;position:absolute;width:1px;height:1px;opacity:0}
+.command-section{border-top:1px solid #35505c;padding-top:13px}
+.command-section h3{font-size:14px;text-transform:uppercase;letter-spacing:1.4px;margin:0 0 7px;color:#a9e5e2}
+.command-section p{font-size:12px;margin:0 0 8px}
+#menuDialog .archive-slot{border-radius:2px;background:#101d28;border-color:#34505d;overflow-wrap:anywhere}
+#menuDialog .archive-slot.active{border-left:3px solid var(--cyan)}
+#menuDialog .cloud-section summary{cursor:pointer;font-weight:650;padding:6px 0}
+#menuDialog .cloud-section button{text-align:left}
+#menuStatus,#cloudStatus{color:var(--cyan);overflow-wrap:anywhere}
+.command-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:12px;margin-top:auto;border-top:1px solid #35505c;color:var(--muted);font:10px monospace;letter-spacing:.6px}
+.command-footer kbd{border:1px solid #47606a;padding:2px 4px;color:var(--text)}
+#baseNav{background:linear-gradient(180deg,#172a35,#101a24);border-top:1px solid #42616a;gap:4px;padding:6px 10px}
+#baseNav button{display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;padding:9px 10px;color:#b9ccd6;transition:background 180ms var(--command-ease),color 180ms var(--command-ease),border-color 180ms var(--command-ease)}
+#baseNav .ui-icon{width:20px;height:20px;color:#80b9bd}
+#baseNav button:is(:hover,:focus-visible,[aria-current]){color:#f0fffd;background:#28424c;border-bottom-color:var(--cyan)}
+#baseNav button[aria-current] .ui-icon{color:var(--cyan)}
+#baseNav button.primary{background:#65d9cf;color:#10242a;font-weight:800}
+#baseNav button.primary .ui-icon{color:#10242a}
+#baseNav button.primary:is(:hover,:focus-visible){background:#a2f4e9}
+@media(max-width:620px){.command-rail{padding:24px 19px;gap:12px}#menuDialog{width:min(100vw,440px)}#menuDialog::backdrop{backdrop-filter:none}#baseNav{gap:2px;padding:5px}#baseNav button{padding:7px 8px;font-size:11px}#baseNav .ui-icon{width:16px;height:16px}}
+@media(prefers-reduced-motion:reduce){#menuDialog,#menuDialog[open],#menuDialog::backdrop,.command-action,.command-arrow,#baseNav button{animation:none!important;transition:none!important}}
