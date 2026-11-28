@@ -38,5 +38,11 @@ Bounded ephemeris caching, local-error-controlled coast RK4, four atmosphere pro
 ## 0.8: mission operations (implemented vertical slice)
 Full-width fleet command center, current connectivity and alerts, shared manoeuvre/deadline timeline, fixed-interval and next-event forecasts, all-fleet loss confirmation, safety-margin reforecast and transactional clock advancement. See [release notes](V0.8.md). Remaining: autonomous recovery, future resource alarms, detailed command uplink, continuous scheduled time warp, performance profiling and browser tests.
 
+## 0.9: frontiers & infrastructure (implemented vertical slice)
+Persistent site depots, three-level facilities, scheduled construction, power-limited production, cargo mass, local refuelling, landed-vessel outpost founding, atlas integration and non-mutating infrastructure forecasts. Batch relay routing, fewer redundant discovery calculations and preview redraw throttling. See [release notes](V0.9.md). Remaining: physical colony layout, surface transport, docking, industrial chains, detailed economics and profiling.
+
+## 1.0: polish and stabilization (planned)
+User feedback, end-to-end gameplay review, fixes, balancing, accessibility, performance measurements, tutorial and save recovery. No claim of finished production readiness until tested.
+
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

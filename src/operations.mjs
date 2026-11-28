@@ -2,11 +2,12 @@ import {P} from './physics.mjs';
 import {G} from './game.mjs';
 import {N} from './network.mjs';
 import {I} from './infrastructure.mjs';
+import {S} from './surface.mjs';
 function operations(P,G,N){
  const MAX_TIME=2524608000,MAX_WINDOW=7*P.DAY,live=f=>!f.recovered&&f.state.status!=='destroyed',flying=f=>live(f)&&f.state.status==='flight';
  function events(g,until=MAX_TIME){const out=[],push=e=>{if(e.t>=g.time-1e-5&&e.t<=until)out.push(e)};
  for(const f of g.fleet.filter(flying)){for(const [index,n] of f.nodes.entries()){const kind=n.kind||'burn',base={vessel:f.id,name:f.name,index,kind,ref:n.ref};push({...base,t:n.start,type:'start',title:kind+' begins'});push({...base,t:n.start+n.duration,type:'end',title:kind+' ends'})}}
- for(const h of g.infrastructure?.hubs||[])if(h.project)push({t:h.project.end,type:'construction',title:I.buildings[h.project.kind].name+' complete',name:h.site,vessel:null});
+ for(const h of g.infrastructure?.hubs||[])if(h.project)push({t:h.project.end,type:'construction',title:I.buildings[h.project.kind].name+' complete',name:S.byId[h.site].name,vessel:null});
  for(const c of g.contracts)if(c.state==='accepted'&&c.deadline>0)push({t:c.accepted+c.deadline,type:'deadline',title:c.title,name:c.sponsor,vessel:c.vessel||null});
  return out.sort((a,b)=>a.t-b.t||({end:0,construction:1,deadline:2,start:3}[a.type]-{end:0,construction:1,deadline:2,start:3}[b.type])||a.name.localeCompare(b.name))}
  function next(g){return events(g).find(e=>e.t>g.time+1e-5)||null}

@@ -2,7 +2,7 @@ import {P} from './physics.mjs';
 import {S} from './surface.mjs';
 function infrastructure(P,S){
  const buildings={storage:{name:'Storage depot',cash:12000,materials:2500,hours:4},solar:{name:'Power array',cash:15000,materials:1800,hours:6},mine:{name:'Material extractor',cash:22000,materials:2500,hours:8},refinery:{name:'Propellant plant',cash:32000,materials:5000,hours:12}};
- const MAX_LEVEL=3,CARGO=5000,RADIUS=25000,FOUND=2000,MAX_SITES=19,finite=Number.isFinite,own=(o,k)=>Object.hasOwn(o,k),defaultSite={Earth:'earth-equator',Moon:'moon-tranquility',Mars:'mars-jezero'};
+ const MAX_LEVEL=3,CARGO=5000,RADIUS=25000,FOUND=2000,MAX_SITES=S.sites.length,finite=Number.isFinite,own=(o,k)=>Object.hasOwn(o,k),defaultSite={Earth:'earth-equator',Moon:'moon-tranquility',Mars:'mars-jezero'};
  const levels=()=>({storage:1,solar:1,mine:0,refinery:0});
  function hub(id,earth=false){return {site:id,levels:levels(),stock:{materials:earth?30000:6000,fuel:earth?120000:0},project:null}}
  function capacities(h){return {materials:40000*h.levels.storage,fuel:150000*h.levels.storage}}

@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.8 — mission operations.**
+**Alpha 0.9 — frontiers & infrastructure.**
+
+See [v0.9 release notes and infrastructure guide](docs/V0.9.md).
 
 See [v0.8 release notes and mission control guide](docs/V0.8.md).
 
@@ -64,6 +66,8 @@ src/
   worker.mjs            background trajectory computation
   operations.mjs        fleet schedule, alerts and atomic advancement
   operations-ui.mjs     command center and forecast controls
+  infrastructure.mjs    depots, construction, production and logistics
+  infrastructure-ui.mjs planetary infrastructure workspace
   map.mjs               floating-origin perspective Canvas map, trajectory picking
   ship-view.mjs         optional Three.js vessel visualization
   app.mjs               scene navigation, controls, game orchestration
