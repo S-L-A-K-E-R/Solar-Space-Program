@@ -42,7 +42,7 @@ test('campus keeps launch infrastructure independent of Earth-only vegetation',a
  assert.ok(!storage.includes('class="campus-trees"'));
 });
 
-import {routeAt,anchors,roads,taxiway,vehicleRoutes,onRoad,roadTiles,clearGround} from '../src/campus-3d.mjs';
+import {routeAt,anchors,roads,taxiway,vehicleRoutes,onRoad,roadTiles,clearGround,onLand,bridges,plots,mountainHeight} from '../src/campus-3d.mjs';
 test('3D solar direction is a unit vector in the local frame',()=>{
  for(const body of ['Earth','Moon','Mars'])for(let i=0;i<24;i++){
   const l=solarLighting(body,P.epoch+i*3600);
@@ -76,5 +76,25 @@ test('ambient traffic follows the paved network and marked areas stay clear',()=
   const [x,z]=route[i],[a,b]=route[(i+1)%route.length];
   for(let j=0;j<=100;j++)assert.ok(onRoad(x+(a-x)*j/100,z+(b-z)*j/100),JSON.stringify([x,z,a,b,j]));
  }
- for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[230,326],[585,325],[404,51]])assert.equal(clearGround(x,z),false);
+ for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[-85,326],[585,325],[220,-60],[1140,164]])assert.equal(clearGround(x,z),false);
+});
+
+test('the expanded campus has dry facility plots and two bridged research-island crossings',()=>{
+ for(const [x,z,w,d] of plots)for(const dx of [0,w/2,w])for(const dz of [0,d/2,d])assert.ok(onLand(x+dx,z+dz),JSON.stringify([x+dx,z+dz]));
+ assert.ok(!onLand(960,103));assert.ok(!onLand(960,235));
+ for(const [x,z,a,b] of bridges){
+  assert.ok(onLand(x,z));assert.ok(onLand(a,b));
+  for(let j=0;j<=100;j++)assert.ok(onRoad(x+(a-x)*j/100,z+(b-z)*j/100));
+ }
+ for(const route of vehicleRoutes)for(let i=0;i<route.length;i++){
+  const [x,z]=route[i],[a,b]=route[(i+1)%route.length];
+  for(let j=0;j<=100;j++){const px=x+(a-x)*j/100,pz=z+(b-z)*j/100;assert.ok(onLand(px,pz)||onRoad(px,pz,bridges,35),JSON.stringify([px,pz]));}
+ }
+ assert.ok(anchors.control[0]<0&&anchors.contracts[0]<0&&anchors.lab[0]>1000);
+});
+test('mountain profiles are deterministic and decay to sea level',()=>{
+ const peaks=[[0,0,100,100,400]];
+ assert.equal(mountainHeight(0,0,peaks),400);
+ assert.equal(mountainHeight(101,0,peaks),0);
+ assert.ok(mountainHeight(50,0,peaks)>0&&mountainHeight(50,0,peaks)<400);
 });

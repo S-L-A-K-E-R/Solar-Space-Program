@@ -88,3 +88,9 @@
 .signal-display i:nth-child(2){width:78px;height:78px}.signal-display i:nth-child(3){width:108px;height:108px}
 .signal-display span{color:#89e8cd;font-size:22px}
 @media(max-width:620px){.campus-3d .center-campus{top:92px;bottom:65px}.center-map .facility.antenna{width:24%;top:10%}.facility-header{gap:7px}.facility-header strong{font-size:10px}}
+
+/* Keep the heading legible against the coastal sky, with the original compact fallback. */
+#base:has(.campus-3d) .scene-heading h1{color:#f2f7fa;text-shadow:0 2px 6px #07131ad9}
+#base:has(.campus-3d) .scene-heading p{color:#e0e9ed;text-shadow:0 1px 5px #07131ae6}
+@media(min-width:851px){.campus-overview .campus-3d .center-campus{top:72px;bottom:48px}}
+@media(max-width:620px){.center-map.campus-3d .facility{max-width:27%}}

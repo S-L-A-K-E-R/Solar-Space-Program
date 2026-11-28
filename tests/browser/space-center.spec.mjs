@@ -72,3 +72,13 @@ test('antenna has a dedicated interface and resume clears the facility selection
  await expect(page.locator('#basePanel')).toBeHidden();
  await expect(map.locator('.facility[aria-current]')).toHaveCount(0);
 });
+
+test('expanded campus facilities remain reachable from the overview',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');await page.locator('#resume').click();
+ const map=page.locator('#baseMap');await expect(map).toHaveAttribute('data-renderer',/3d|fallback/,{timeout:30000});
+ for(const [facility,heading] of [['contracts','Contract exchange'],['research','Research & bases'],['communications','Deep space antenna']]){
+  await map.locator('[data-panel="'+facility+'"]').click();
+  await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
+  await page.locator('#baseNav [data-panel="overview"]').click();
+ }
+});
