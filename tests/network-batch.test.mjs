@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {P} from '../src/physics.mjs';import {N} from '../src/network.mjs';
+function routeRegression(P,N,assert){const t=1767225600,earth=P.position('Earth',t),v=(id,x,relay=true,energy=10)=>({id,name:id,relay,range:2e8,state:{t,p:P.add(earth,[x,0,0]),energy,status:'flight'}}),fleet=[v('a',1e8),v('b',2.5e8),v('c',4e8),v('d',5.5e8,false),v('empty',6e8,true,0)];const all=N.routes(fleet,t);for(const f of fleet){const old=N.route(f.state,{range:f.range},fleet.filter(u=>u.id!==f.id),t);assert.equal(all.get(f.id)?.length,old?.length)}assert.equal(all.get('d').length,4);assert.equal(all.get('empty'),null)}
+test('batch network gives same shortest hop counts as single route',()=>routeRegression(P,N,assert));
