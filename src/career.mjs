@@ -28,6 +28,7 @@ export function career(P,specs){
  const tech=[
  {id:'lab',name:'Laboratory modules',cash:25000,science:10,requires:[]},
  {id:'relay',name:'Communications research',cash:30000,science:15,requires:[]},
+ {id:'deepSignal',name:'Deep space antenna',cash:60000,science:30,requires:['relay']},
  {id:'surface',name:'Surface operations',cash:20000,science:15,requires:['lab']},
  {id:'moon',name:'Lunar launch complex',cash:90000,science:35,requires:['surface','relay'],body:'Moon'},
  {id:'mars',name:'Martian launch complex',cash:180000,science:80,requires:['moon'],body:'Mars'}
@@ -55,9 +56,10 @@ export function career(P,specs){
  }
  function assignLaunch(g,f){for(const c of g.contracts)if(c.state==='accepted'&&!c.vessel)assign(g,c,f.id,true)}
  function activeMass(g,f){return assigned(g,f).reduce((a,c)=>a+(c.cargoLoaded&&c.payload?c.mass||0:0),0)+(f.samples||[]).length*5+(f.freight||0)}
+ function groundRangeMultiplier(g){return g.unlocks.includes('deepSignal')?2:1}
  function vesselSpecs(g,f){const d=specs(f.design),mass=activeMass(g,f);return {...d,dry:d.dry+mass,stages:d.stages?.map(s=>({...s,dry:s.dry+mass}))}}
  function evaluate(g,f,points){
-  if(!points.length)return;const d=specs(f.design);
+  if(!points.length)return;const d={...specs(f.design),groundMultiplier:groundRangeMultiplier(g)};
   for(const c of assigned(g,f)){let prev=null,prevGood=false;
    for(const s of points){
     if(c.state!=='accepted')break;if(c.deadline&&s.t>c.accepted+c.deadline){fail(g,c,'Deadline expired');break}if(s.status==='destroyed'){fail(g,c,'Spacecraft lost');break}
@@ -87,5 +89,5 @@ export function career(P,specs){
  function recover(g,f){if(f.recovered||f.state.status!=='landed'||!g.bases.includes(f.state.body))throw Error('Recovery requires a landed spacecraft on a body with a base.');evaluate(g,f,[f.state]);for(const c of assigned(g,f))fail(g,c,'Vessel recovered before objective complete');f.recovered=true;f.relay=false;f.surfaceLab=false;const refund=Math.floor(specs(f.design).cost*.35);if(g.mode==='career')g.money+=refund;note(g,f.name+' recovered · '+refund+' CR salvage');return refund}
  function unlock(g,id){const n=tech.find(x=>x.id===id);if(!n)throw Error('Unknown technology');if(g.unlocks.includes(id))return;if(g.mode==='career'&&n.requires.some(x=>!g.unlocks.includes(x)))throw Error('Complete prerequisite research first.');if(g.mode==='career'&&(g.money<n.cash||g.science<n.science))throw Error('Not enough credits or research.');if(g.mode==='career'){g.money-=n.cash;g.science-=n.science}g.unlocks.push(id);if(n.body&&!g.bases.includes(n.body))g.bases.push(n.body);note(g,'Unlocked '+n.name)}
  function expire(g){for(const c of g.contracts)if(c.state==='accepted'&&c.deadline&&g.time>c.accepted+c.deadline)fail(g,c,'Deadline expired')}
- return {factions,tech,offers,migrate,note,discovery,assigned,complete,fail,assign,assignLaunch,activeMass,vesselSpecs,evaluate,collect,commission,recover,unlock,expire}
+ return {factions,tech,offers,migrate,groundRangeMultiplier,note,discovery,assigned,complete,fail,assign,assignLaunch,activeMass,vesselSpecs,evaluate,collect,commission,recover,unlock,expire}
 }

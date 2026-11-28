@@ -39,3 +39,8 @@ aprons, clear intersection markings, a central utility access road and a
 separate marked hangar taxiway. The contract-office runway-facing stub is
 removed. Traffic follows the revised roads, lamps sit on verges, and vegetation
 is excluded from the central corridor, coastal bend and launch approach.
+
+
+### Campus life and Deep Signal
+
+The default ground view is the unselected campus overview. Returning from flight or resuming a ground session clears the facility panel; a saved flight still resumes in flight. The 3D campus uses a lower, responsive perspective camera and keeps the existing solar lighting. Pedestrian models follow short marked footpaths independently of agency time; reduced-motion mode remains supported. The research building includes a glass observatory dome. Earth has a Deep Space Antenna construction site, with a dedicated communications interface and a completed 3D dish after research. Unlock costs 60,000 CR and 30 RP after Communications research (free in creative). The station doubles the existing modeled Earth ground-link range, including the Earth leg of relay chains; it does not change spacecraft-to-spacecraft range, occlusion, or electrical power. The unlock is stored in the existing research list. SVG fallback provides the communications facility and status, but not animated 3D pedestrians or a true 3D dome.

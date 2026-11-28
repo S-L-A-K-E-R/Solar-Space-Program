@@ -59,6 +59,8 @@ function art(kind){
  case 'lab':
   structure=block(22,122,137,34,29)+block(35,92,56,27,32,'#b4c8c7','#739197')+block(103,93,45,25,22,'#b4c8c7','#82999a')+dish(65,60)+tank(174,115,10,34)+tank(195,109,8,26)+line(160,108,174,108,'#b6c4c4',3)+rect(34,97,112,10,'#38535a');
   lights=windows(37,98,7,16,11,8)+windows(42,69,3,16,11,12)+windows(109,78,2,16,12,9)+window(83,109,14,11);break;
+ case 'antenna':
+  structure=block(45,126,125,32,12)+rect(100,67,20,48,'#879fa8')+poly([[75,63],[149,25],[160,42],[138,71],[106,82],[85,79]],'#c5d3d8','stroke="#708991" stroke-width="2"')+line(104,72,143,39,'#546b79',3)+line(143,39,158,24,'#c9dbe0',2)+ellipse(158,24,3,3,'#e1ae6d');lights=window(105,101,10,7);break;
  case 'pad':
   structure=poly([[24,124],[157,124],[206,89],[75,89]],'#74868a','stroke="#cbd4ce" stroke-width="2"')+
    ellipse(114,103,42,15,'#344750','stroke="#b2c1bc" stroke-width="2"')+
@@ -168,7 +170,7 @@ export function mountSpaceCenter(map){
  const campus=map.querySelector('.center-campus');
  campus.insertAdjacentHTML('afterbegin',terrain());
  for(const b of campus.querySelectorAll('.facility')){
-  const kind=['control','hangar','contracts','lab','pad'].find(k=>b.classList.contains(k));
+  const kind=['control','hangar','contracts','lab','pad','antenna'].find(k=>b.classList.contains(k));
   b.querySelector('i').outerHTML=art(kind);
  }
  const fallback=()=>{map.classList.remove('campus-3d');map.dataset.renderer='fallback';state.view=null;campus.querySelector('.campus-canvas')?.remove()};
@@ -177,8 +179,9 @@ export function mountSpaceCenter(map){
 export function updateSpaceCenter(map,game,panel){
  const body=game.base,site=S.launchSites(body)[0]||S.forBody(body)[0]||{lat:0,lon:0,name:'Reference site'},env=S.environment(body);
  const light=solarLighting(body,game.time,site);
- const state=campusViews.get(map);if(state){state.latest=[light,body,env];state.view?.update(...state.latest)}
- map.dataset.body=body;map.dataset.phase=light.phase;
+ const state=campusViews.get(map);if(state){state.latest=[light,body,env,game.unlocks.includes('deepSignal')];state.view?.update(...state.latest)}
+ map.dataset.body=body;map.dataset.phase=light.phase;map.dataset.antenna=game.unlocks.includes('deepSignal')?'operational':'locked';
+ const antenna=map.querySelector('.antenna-status');if(antenna)antenna.textContent=map.dataset.antenna==='operational'?'Operational · 2× Earth range':'Construction pending';
  const style=map.style;
  const variables={'--site-ground':env.ground,'--site-accent':env.accent,'--campus-bright':(.24+.76*light.daylight).toFixed(3),'--campus-lamps':light.lamps.toFixed(3),'--campus-warm':light.warm.toFixed(3),'--campus-shadow-x':light.shadowX.toFixed(2)+'px','--campus-shadow-y':light.shadowY.toFixed(2)+'px','--campus-shadow-opacity':light.shadowOpacity.toFixed(3)};
  for(const [key,value] of Object.entries(variables))style.setProperty(key,value);

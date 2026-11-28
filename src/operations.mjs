@@ -11,7 +11,7 @@ function operations(P,G,N){
  for(const c of g.contracts)if(c.state==='accepted'&&c.deadline>0)push({t:c.accepted+c.deadline,type:'deadline',title:c.title,name:c.sponsor,vessel:c.vessel||null});
  return out.sort((a,b)=>a.t-b.t||({end:0,construction:1,deadline:2,start:3}[a.type]-{end:0,construction:1,deadline:2,start:3}[b.type])||a.name.localeCompare(b.name))}
  function next(g){return events(g).find(e=>e.t>g.time+1e-5)||null}
- function overview(g){const active=g.fleet.filter(live),relays=active.filter(f=>f.relay).map(f=>({...f,range:G.specs(f.design).range})),routes=N.routes(active.map(f=>({...f,range:G.specs(f.design).range})),g.time),rows=active.map(f=>{const s=f.state,d=G.vesselSpecs(g,f),near=P.nearest(s.p,s.t),fuel=P.totalFuel(s,d),fuelRatio=d.fuel?fuel/d.fuel:0,energyRatio=d.energy?s.energy/d.energy:0,route=routes.get(f.id),alerts=[];
+ function overview(g){const active=g.fleet.filter(live),relays=active.filter(f=>f.relay).map(f=>({...f,range:G.specs(f.design).range})),routes=N.routes(active.map(f=>({...f,range:G.specs(f.design).range})),g.time,G.groundRangeMultiplier(g)),rows=active.map(f=>{const s=f.state,d=G.vesselSpecs(g,f),near=P.nearest(s.p,s.t),fuel=P.totalFuel(s,d),fuelRatio=d.fuel?fuel/d.fuel:0,energyRatio=d.energy?s.energy/d.energy:0,route=routes.get(f.id),alerts=[];
  const warn=(code,severity,text)=>alerts.push({code,severity,text,vessel:f.id,name:f.name});
  if(fuelRatio<=.05)warn('fuel','critical','Propellant below 5%');else if(fuelRatio<=.2)warn('fuel','warning','Propellant below 20%');
  if(energyRatio<=.05)warn('power','critical','Battery below 5%');else if(energyRatio<=.2)warn('power','warning','Battery below 20%');

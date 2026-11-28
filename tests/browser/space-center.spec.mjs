@@ -2,7 +2,9 @@ import {test,expect} from '@playwright/test';
 test('space center buildings are keyboard and pointer accessible and use simulation time',async({page})=>{
  await page.goto('/');await page.locator('#resume').click();
  const map=page.locator('#baseMap');
- await expect(map.locator('.campus-building')).toHaveCount(5);
+ await expect(map.locator('.campus-building')).toHaveCount(6);
+ await expect(page.locator('#basePanel')).toBeHidden();
+ await expect(map.locator('.facility[aria-current]')).toHaveCount(0);
  const overview=page.locator('#baseNav [data-panel="overview"]');
  await overview.click();
  await expect(page.locator('#basePanel')).toBeHidden();
@@ -52,7 +54,21 @@ test('campus remains navigable when Three.js cannot load',async({page})=>{
  const map=page.locator('#baseMap');
  await expect(map).toHaveAttribute('data-renderer','fallback');
  await page.locator('#baseNav [data-panel="overview"]').click();
- await expect(map.locator('.campus-building:visible')).toHaveCount(5);
+ await expect(map.locator('.campus-building:visible')).toHaveCount(6);
  await map.locator('[data-panel="launch"]').click();
  await expect(page.locator('#launchDesign')).toBeVisible();
+});
+
+test('antenna has a dedicated interface and resume clears the facility selection',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',route=>route.abort());
+ await page.goto('/');await page.locator('#resume').click();
+ const map=page.locator('#baseMap');await expect(map).toHaveAttribute('data-antenna','locked');
+ await map.locator('[data-panel="communications"]').click();
+ await expect(page.getByRole('heading',{name:'Deep space antenna'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Construct antenna'})).toBeDisabled();
+ await page.getByRole('button',{name:'Open research lab'}).click();
+ await expect(page.locator('[data-unlock="deepSignal"]')).toBeDisabled();
+ await page.locator('#menu').click();await page.locator('#resume').click();
+ await expect(page.locator('#basePanel')).toBeHidden();
+ await expect(map.locator('.facility[aria-current]')).toHaveCount(0);
 });

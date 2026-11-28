@@ -43,7 +43,7 @@ function engine(){
  function validate(nodes,start,end){const a=nodes.map(n=>({...n})).sort((a,b)=>a.start-b.start);for(let i=0;i<a.length;i++){const n=a[i];if(![n.start,n.duration,n.throttle,n.pitch,n.yaw].every(Number.isFinite)||n.start<start-1e-5||n.duration<=0||n.start+n.duration>end+1e-5||n.throttle<0||n.throttle>1||!Object.hasOwn(byName,n.ref)||!['local','prograde','retrograde','inertial','orbital'].includes(n.frame)||!['burn','gear','chute','stage'].includes(n.kind||'burn')||(i&&a[i-1].start+a[i-1].duration>n.start+1e-6))throw Error('Invalid or overlapping manoeuvre. Check time and duration.')}return a}
  function blocked(s,target){const ray=unit(target),dist=len(target);return bodies.some(b=>{const to=sub(center(b.name,s.t),s.p),along=dot(to,ray);return along>0&&along<dist-b.radius&&len(sub(to,mul(ray,along)))<b.radius})}
  function power(s,d){const solar=mul(s.p,-1),dist=len(solar),eclipse=blocked(s,solar);return {eclipse,net:(eclipse?0:d.solar*(AU/Math.max(dist,1e8))**2)-d.draw}}
- function comm(s,d){const earth=sub(position('Earth',s.t),s.p);return s.energy>0&&len(earth)<=d.range&&!blocked(s,earth)}
+ function comm(s,d){const earth=sub(position('Earth',s.t),s.p);return s.energy>0&&len(earth)<=d.range*(d.groundMultiplier??1)&&!blocked(s,earth)}
  function stageSpec(d,s){return {...d,...(d.stages?.[s.stage||0]||{})}}
  function totalFuel(s,d){return s.fuel+(d.stages?.slice((s.stage||0)+1).reduce((a,x)=>a+x.fuel,0)||0)}
  function stageEvent(s,d,n){if(n?.kind!=='stage'||!d.stages||(s.stage||0)>=d.stages.length-1||s.lastStageEvent===n.start)return s;const stage=(s.stage||0)+1;return {...s,stage,fuel:d.stages[stage].fuel,lastStageEvent:n.start}}

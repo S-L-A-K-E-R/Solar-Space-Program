@@ -56,7 +56,7 @@ test('ambient routes interpolate at constant distance and wrap',()=>{
  assert.deepEqual(routeAt(path,20),{x:10,z:10,heading:0});
  assert.deepEqual(routeAt(path,65),routeAt(path,5));
  assert.deepEqual(routeAt(path,-5),routeAt(path,55));
- assert.equal(Object.keys(anchors).length,5);
+ assert.equal(Object.keys(anchors).length,6);
 });
 
 test('campus road surface joins bends and intersections without overlapping tiles',()=>{
@@ -76,5 +76,5 @@ test('ambient traffic follows the paved network and marked areas stay clear',()=
   const [x,z]=route[i],[a,b]=route[(i+1)%route.length];
   for(let j=0;j<=100;j++)assert.ok(onRoad(x+(a-x)*j/100,z+(b-z)*j/100),JSON.stringify([x,z,a,b,j]));
  }
- for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[230,326],[585,325]])assert.equal(clearGround(x,z),false);
+ for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[230,326],[585,325],[404,51]])assert.equal(clearGround(x,z),false);
 });

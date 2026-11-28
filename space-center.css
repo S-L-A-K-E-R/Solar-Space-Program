@@ -50,3 +50,41 @@
 .center-map.campus-3d .facility span{white-space:normal;text-align:center}
 .center-map.campus-3d .facility:focus-visible span{outline:2px solid #a9f4eb;outline-offset:2px}
 @media(max-width:620px){.center-map.campus-3d .facility{max-width:30%}.center-map.campus-3d .facility span{font-size:8px}}
+
+/* Facility identities: distinct operational surfaces, not just color variants. */
+.center-map .facility.antenna{left:40.4%;top:12%;width:17%}
+.center-map:not([data-body="Earth"]) .facility.antenna{display:none}
+.center-map[data-antenna="locked"] .facility.antenna .campus-building{opacity:.55}
+.center-map[data-antenna="locked"] .facility.antenna span{border-style:dashed}
+.center-map.campus-3d .facility.antenna{left:var(--campus-x,40.4%);top:var(--campus-y,12%);width:max-content}
+.campus-3d .center-campus{top:76px;bottom:52px}
+#base[data-facility]{--facility-accent:#83c9d1;--facility-bg:#142630;--facility-pattern:linear-gradient(135deg,#83c9d112 25%,transparent 25%,transparent 75%,#83c9d112 75%)}
+#base[data-facility="contracts"]{--facility-accent:#e3ba77;--facility-bg:#302720;--facility-pattern:repeating-linear-gradient(0deg,transparent 0 12px,#e3ba7712 13px 14px)}
+#base[data-facility="research"]{--facility-accent:#a8e7c2;--facility-bg:#14312b;--facility-pattern:radial-gradient(circle,#a8e7c22b 1px,transparent 2px)}
+#base[data-facility="launch"]{--facility-accent:#ffb16d;--facility-bg:#33251f;--facility-pattern:repeating-linear-gradient(135deg,#ffb16d15 0 6px,transparent 6px 18px)}
+#base[data-facility="fleet"],#base[data-facility="operations"]{--facility-accent:#77dce8;--facility-bg:#102a38;--facility-pattern:linear-gradient(90deg,#77dce81b 1px,transparent 1px),linear-gradient(#77dce81b 1px,transparent 1px)}
+#base[data-facility="journal"]{--facility-accent:#d9c9ae;--facility-bg:#2b2926;--facility-pattern:repeating-linear-gradient(0deg,transparent 0 18px,#d9c9ae12 19px 20px)}
+#base[data-facility="atlas"]{--facility-accent:#a8b9ff;--facility-bg:#1d263b;--facility-pattern:repeating-radial-gradient(ellipse at 70% 50%,transparent 0 17px,#a8b9ff22 18px 19px)}
+#base[data-facility="guide"]{--facility-accent:#f0d98a;--facility-bg:#303126;--facility-pattern:repeating-linear-gradient(90deg,transparent 0 14px,#f0d98a1a 15px 16px)}
+#base[data-facility="hangar"],#base[data-facility="legacyHangar"]{--facility-accent:#86bfff;--facility-bg:#142943;--facility-pattern:linear-gradient(90deg,#86bfff20 1px,transparent 1px),linear-gradient(#86bfff20 1px,transparent 1px)}
+#base[data-facility="communications"]{--facility-accent:#89e8cd;--facility-bg:#14322e;--facility-pattern:repeating-radial-gradient(circle at 85% 50%,transparent 0 14px,#89e8cd24 15px 16px)}
+#base[data-facility="infrastructure"]{--facility-accent:#d5b68a;--facility-bg:#302b24;--facility-pattern:repeating-linear-gradient(45deg,transparent 0 16px,#d5b68a16 17px 18px)}
+#basePanel{background:linear-gradient(150deg,var(--facility-bg,#142630),#101c26 55%);border-top:3px solid var(--facility-accent,#83c9d1)}
+#basePanel .facility-header{display:flex;align-items:center;gap:12px;padding:12px;margin:0 0 18px;background-image:var(--facility-pattern);background-color:var(--facility-bg);background-size:18px 18px;border:1px solid var(--facility-accent);color:var(--facility-accent);border-radius:5px}
+.facility-header .facility-emblem{font:30px monospace;line-height:1}
+.facility-header strong{font:700 12px monospace;letter-spacing:1px}
+.facility-header .eyebrow{color:inherit;font-size:10px}
+.facility-header button{margin-left:auto;align-self:start;padding:0 8px;font-size:22px;line-height:1.2}
+#basePanel .card{border-left:2px solid var(--facility-accent)}
+#basePanel h2,#basePanel .tag,#basePanel .metric b{color:var(--facility-accent)}
+#basePanel .primary{background:var(--facility-accent);border-color:var(--facility-accent)}
+#engineeringHost .engineering-head,#operationsHost .ops-head,#infrastructureHost .ops-head{padding:14px 18px;border-left:4px solid var(--facility-accent);background-color:var(--facility-bg);background-image:var(--facility-pattern);background-size:22px 22px}
+#engineeringHost .eyebrow,#operationsHost .eyebrow,#infrastructureHost .eyebrow{color:var(--facility-accent)}
+#engineeringHost .engineering-toolbar{background:#1b3550}
+#operationsHost .ops-stat{border-top:2px solid var(--facility-accent);background:#102a38}
+#infrastructureHost .frontier-site.chosen{background:#3a3125;border-color:var(--facility-accent)}
+.signal-display{height:110px;position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,#89e8cd12 1px,transparent 1px),linear-gradient(#89e8cd12 1px,transparent 1px),#102621;background-size:14px 14px;border:1px solid #477a70;border-radius:4px;margin:12px 0}
+.signal-display i{position:absolute;width:44px;height:44px;border:1px solid #89e8cd7a;border-radius:50%}
+.signal-display i:nth-child(2){width:78px;height:78px}.signal-display i:nth-child(3){width:108px;height:108px}
+.signal-display span{color:#89e8cd;font-size:22px}
+@media(max-width:620px){.campus-3d .center-campus{top:92px;bottom:65px}.center-map .facility.antenna{width:24%;top:10%}.facility-header{gap:7px}.facility-header strong{font-size:10px}}

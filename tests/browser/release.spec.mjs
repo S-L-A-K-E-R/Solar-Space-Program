@@ -15,7 +15,7 @@ test('full surface ascent and stage separation through flight controls',async({p
  await page.locator('#apply').click();await ready(page);
  const after=await snapshot(page);expect(after.time-initial.time).toBeCloseTo(600);expect(after.fleet[0].state.status).toBe('flight');expect(after.fleet[0].state.fuel).toBeLessThan(initial.fleet[0].state.fuel);
  // A separate expedition with a two-stage craft, to isolate the staging mechanic from the launch.
- await page.locator('#back').click();await page.locator('#baseNav [data-panel="hangar"]').click();
+ await page.locator('#back').click();await expect(page.locator('#basePanel')).toBeHidden();await page.locator('#baseNav [data-panel="hangar"]').click();
  await page.locator('#legacyEditor').click();await page.locator('#boosterTanks').fill('4');await page.locator('#boosterEngines').fill('3');await page.locator('#applyStages').click();
  await page.locator('#designName').fill('Staging smoke test');await page.locator('#saveDesign').click();
  await page.locator('#baseNav [data-panel="launch"]').click();await page.locator('#launchDesign').selectOption({label:'Staging smoke test'});await page.locator('#assisted').check();await page.locator('#launchNow').click();await ready(page);

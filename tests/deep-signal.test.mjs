@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {P} from '../src/physics.mjs';
+import {G} from '../src/game.mjs';
+import {N} from '../src/network.mjs';
+import {O} from '../src/operations.mjs';
+test('Deep Signal research unlocks a persistent, Earth-only link budget upgrade',()=>{
+ const g=G.fresh();g.money=200000;g.science=100;
+ assert.equal(G.groundRangeMultiplier(g),1);
+ assert.throws(()=>G.unlock(g,'deepSignal'),/prerequisite/);
+ G.unlock(g,'relay');const money=g.money,science=g.science;
+ G.unlock(g,'deepSignal');assert.equal(g.money,money-60000);assert.equal(g.science,science-30);
+ G.unlock(g,'deepSignal');assert.equal(g.money,money-60000);
+ assert.equal(G.groundRangeMultiplier(G.migrate(JSON.parse(JSON.stringify(g)))),2);
+ assert.ok(G.valid(g));
+ const creative=G.fresh('creative');G.unlock(creative,'deepSignal');assert.equal(G.groundRangeMultiplier(creative),2);
+});
+test('ground upgrade affects both network algorithms, not inter-vessel range or power',()=>{
+ const t=1795799000,e=P.position('Earth',t),v=(id,x,range=1e8,energy=10)=>({id,name:id,relay:true,range,state:{t,p:P.add(e,[x,0,0]),v:[0,0,0],energy,status:'flight'}});
+ const a=v('a',1.5e8),b=v('b',2.4e8),c=v('c',3.6e8),empty=v('empty',1.5e8,1e8,0),none=v('none',1.5e8,0);
+ const fleet=[a,b,c,empty,none];assert.equal(N.route(a.state,{range:a.range},[],t),null);
+ assert.deepEqual(N.route(a.state,{range:a.range},[],t,2).map(p=>p.id),['Earth']);
+ assert.deepEqual(N.route(b.state,{range:b.range},[a],t,2).map(p=>p.id),['a','Earth']);
+ assert.equal(N.route(c.state,{range:c.range},[a,b],t,2),null);
+ const routes=N.routes(fleet,t,2);
+ for(const f of fleet)assert.deepEqual(routes.get(f.id),N.route(f.state,{range:f.range},fleet.filter(u=>u.id!==f.id),t,2));
+ assert.equal(routes.get('empty'),null);assert.equal(routes.get('none'),null);
+ assert.equal(P.comm(a.state,{range:a.range,groundMultiplier:2}),true);
+ assert.equal(P.comm(a.state,{range:a.range}),false);
+});
