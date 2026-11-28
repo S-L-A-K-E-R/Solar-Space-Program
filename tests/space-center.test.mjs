@@ -29,3 +29,15 @@ test('local solar clock wraps at midnight',()=>{
  assert.equal(formatSolarHour(24),'00:00');
  assert.equal(formatSolarHour(-.5),'23:30');
 });
+
+test('campus keeps launch infrastructure independent of Earth-only vegetation',async()=>{
+ const {terrain}=await import('../src/space-center.mjs');
+ const svg=terrain();
+ assert.equal(svg,terrain());
+ for(const zone of ['rollout-road','propellant-storage','utilities','parking','service-details'])assert.ok(svg.includes('data-zone="'+zone+'"'),zone);
+ assert.ok(svg.includes('class="campus-trees"'));
+ assert.ok(svg.includes('class="campus-rocks"'));
+ const storage=svg.split('data-zone="propellant-storage"')[1].split('data-zone="utilities"')[0];
+ assert.equal((storage.match(/fill="#d5dfdc"/g)||[]).length,4);
+ assert.ok(!storage.includes('class="campus-trees"'));
+});

@@ -71,28 +71,96 @@ function art(kind){
  return '<svg class="campus-building" viewBox="0 0 220 148" aria-hidden="true" focusable="false"><g class="campus-shadow">'+ellipse(110,124,79,14,'#061117')+'</g><g class="campus-structure">'+structure+'</g><g class="campus-windows">'+lights+'</g></svg>';
 }
 
-function terrain(){
- let trees='',marks='',lamps='';
- // Deterministic vegetation clusters, kept clear of paved areas.
- for(let i=0;i<125;i++){
-  const x=22+((i*137.51)%956),y=12+((i*91.73)%618);
-  if((x>125&&x<820&&y>65&&y<455)||(x<760&&y>445&&y<600)||(x>700&&y>390))continue;
-  const r=4+(i%5)*1.3;
-  trees+=ellipse(x+3,y+4,r*1.15,r*.7,'#142f28','opacity=".32"')+ellipse(x,y,r,r*.8,'#385f49')+ellipse(x-2,y-2,r*.65,r*.5,'#6c8960');
+// All site geometry is expressed in the campus map's 1000 × 650 coordinate system.
+ const aprons=[[115,115,228,122],[465,105,244,128],[118,280,224,112],[467,272,235,120],[738,425,219,157]];
+ const serviceZone=[780,253,105,112];
+ const utilityZone=[365,135,78,100];
+ const paths='M132 103H726Q751 103 751 132V376H852V446M230 103V371H618V103M230 371V489M618 371V498M132 235H751M702 330H751M832 365V376M404 235V253';
+ const roadSegments=[[132,103,751,103],[751,103,751,376],[751,376,852,376],[852,376,852,446],[230,103,230,489],[230,371,618,371],[618,103,618,498],[132,235,751,235],[702,330,751,330],[832,365,832,376],[404,235,404,253]];
+ const inside=(x,y,[rx,ry,w,h],margin=0)=>x>=rx-margin&&x<=rx+w+margin&&y>=ry-margin&&y<=ry+h+margin;
+ const runwayPoint=(x,y)=>{const a=6*Math.PI/180,dx=x-380,dy=y-530;return [380+dx*Math.cos(a)-dy*Math.sin(a),530+dx*Math.sin(a)+dy*Math.cos(a)]};
+ function openGround(x,y,r=10){
+  // Leave the whole coastal strip, road verges, aprons, runway and labels clear.
+  if(x<r+5||x>985-r||y<r+5||y>645-r)return false;
+  if((y<410&&x>800)||(y<450&&x>890))return false;
+  if([...aprons,serviceZone,utilityZone,[150,230,160,26],[490,232,190,28],[145,389,160,30],[490,389,190,32],[758,580,187,30]].some(a=>inside(x,y,a,r+5)))return false;
+  if(inside(...runwayPoint(x,y),[49,489,700,84],r+8))return false;
+  if(roadSegments.some(([x1,y1,x2,y2])=>inside(x,y,[Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)],r+19)))return false;
+  return true;
  }
- for(let i=0;i<13;i++){const x=95+i*48;marks+=rect(x,529,22,3,'#d5dbca');lamps+=ellipse(x,501,2.3,2.3,'currentColor','class="campus-road-light"')+ellipse(x,562,2.3,2.3,'currentColor','class="campus-road-light"')}
- return '<svg class="campus-terrain" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><pattern id="campus-grain" width="43" height="37" patternUnits="userSpaceOnUse"><path d="M3 11l5 -2m17 16l7 2m-2 -19l4 -1" stroke="#d0dbad" stroke-width="1" opacity=".18"/></pattern></defs>'+
- '<g class="campus-ground"><rect width="1000" height="650" fill="var(--site-ground,#536c52)"/><rect width="1000" height="650" fill="url(#campus-grain)"/>'+
- '<path class="campus-coast" d="M830 -10 Q804 70 877 153T919 299Q884 366 1000 410V0Z" fill="#a4b6a0"/><path class="campus-coast" d="M850 -10Q824 67 895 150T938 295Q903 360 1000 389V0Z" fill="#3b7787"/>'+
- '<g fill="none" stroke="var(--site-accent,#89936e)" opacity=".38" stroke-width="2"><path d="M-20 65Q140 -30 280 34T610 27T850 35"/><path d="M-15 90Q135 3 268 59T610 50T844 60"/><path d="M-20 400Q45 337 104 385T145 463"/><path d="M771 650Q788 575 920 544T1030 460"/><path d="M796 650Q825 593 930 566T1030 490"/></g><g class="campus-trees">'+trees+'</g>'+
- '<path d="M132 103H726Q751 103 751 132V376H852V446M230 103V371H618V103M230 371V489M618 371V498M132 235H751" stroke="#344c4b" stroke-width="31" fill="none" stroke-linejoin="round"/><path d="M132 103H726Q751 103 751 132V376H852V446M230 103V371H618V103M230 371V489M618 371V498M132 235H751" stroke="#72807a" stroke-width="22" fill="none" stroke-linejoin="round"/><path d="M132 103H726Q751 103 751 132V376H852V446M230 103V371H618V103M230 371V489M618 371V498M132 235H751" stroke="#c2c6aa" stroke-width="1.5" stroke-dasharray="10 9" fill="none"/>'+
- [[115,115,228,122],[465,105,244,128],[118,280,224,112],[467,272,235,120],[738,425,219,157]].map(a=>rect(...a,'#657773','rx="9" stroke="#a5ada0" stroke-width="2"')).join('')+
- '<g transform="rotate(-6 380 530)"><rect x="49" y="489" width="700" height="84" rx="6" fill="#273e41"/><rect x="57" y="496" width="684" height="70" rx="3" fill="#485a60" stroke="#a5ada2" stroke-width="2"/>'+marks+'<g fill="#d1d9ca">'+Array.from({length:6},(_,i)=>rect(69+i*6,503,3,16,'#d1d9ca')+rect(69+i*6,543,3,16,'#d1d9ca')+rect(702+i*5,503,3,16,'#d1d9ca')+rect(702+i*5,543,3,16,'#d1d9ca')).join('')+'</g><text x="114" y="522" fill="#d1d9ca" font-size="13" font-family="monospace">09</text><text x="670" y="552" fill="#d1d9ca" font-size="13" font-family="monospace">27</text></g>'+
- '<g class="campus-trees">'+tank(399,181,14,32)+tank(432,181,14,32)+tank(399,224,14,32)+tank(432,224,14,32)+'</g>'+
- '<g fill="none" stroke="#c6c9a8" stroke-width="1.5" opacity=".75"><path d="M131 232h190m-175 0v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12"/><path d="M487 384h189m-175 0v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12m20 12v-12"/></g>'+
- '<g fill="#b7c5bd" opacity=".85"><rect x="153" y="221" width="12" height="6" rx="2"/><rect x="194" y="221" width="13" height="6" rx="2"/><rect x="540" y="375" width="14" height="6" rx="2"/><rect x="579" y="375" width="12" height="6" rx="2"/></g></g>'+
- '<g class="campus-road-lights" transform="rotate(-6 380 530)">'+lamps+'</g></svg>';
-}
+ function tree(x,y,r,i){
+  const shade=['#355742','#42684d','#4b7050','#537452','#3d6049'][i%5],leaf=['#759268','#82a071','#688c62','#91a77a','#6a956a'][i%5];
+  return ellipse(x+5,y+4,r*1.24,r*.63,'#142f28','opacity=".32"')+rect(x-1.1,y-r*.15,2.2,r*.85,'#715c43')+
+   ellipse(x,y-r*.35,r*.9,r*.83,shade)+ellipse(x-r*.25,y-r*.72,r*.62,r*.54,leaf)+ellipse(x+r*.34,y-r*.15,r*.49,r*.48,shade);
+ }
+ function road(d,outer=31,inner=22){
+  return '<path d="'+d+'" stroke="#344c4b" stroke-width="'+outer+'" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="'+d+'" stroke="#72807a" stroke-width="'+inner+'" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="'+d+'" stroke="#c2c6aa" stroke-width="1.5" stroke-dasharray="10 9" fill="none"/>';
+ }
+ function fence(x,y,w,h){
+  let s='<path d="M'+(x+w/2-8)+' '+(y+h)+'H'+x+'V'+y+'H'+(x+w)+'V'+(y+h)+'H'+(x+w/2+8)+'" fill="none" stroke="#d0d5c1" stroke-width="1.5" stroke-dasharray="3 2"/>';
+  for(let i=0;i<=w;i+=12)s+=rect(x+i-1,y-2,2,5,'#d3d9c5');
+  for(let i=12;i<=h;i+=12)s+=rect(x-1,y+i-2,2,5,'#d3d9c5')+rect(x+w-1,y+i-2,2,5,'#d3d9c5');
+  return s;
+ }
+ function parking(x,y,n){
+  let s='';
+  for(let i=0;i<n;i++)s+=line(x+i*12,y,x+i*12,y+11,'#bfc5ae',1);
+  s+=line(x,y+11,x+(n-1)*12,y+11,'#bfc5ae',1);
+  for(let i=0;i<n-1;i+=3)s+=rect(x+i*12+2,y+1,7,9,['#bacbd0','#7995a1','#c5b7a0'][i/3%3],'rx="1.8"')+rect(x+i*12+3,y+3,5,3,'#405761','rx=".6"');
+  return s;
+ }
+ function panelArray(x,y){
+  return block(x,y,28,13,5,'#385d79','#526b72','#40545a')+line(x+8,y-8,x+36,y-8,'#88b5c5',.8)+line(x+14,y-5,x+23,y-11,'#88b5c5',.8);
+ }
+ function pole(x,y){return line(x,y,x,y-12,'#7f9292',1.7)+line(x,y-12,x+5,y-12,'#9daead',1.4)+ellipse(x+5,y-12,2.2,1.5,'currentColor','class="campus-site-lamp"')}
+ export function terrain(){
+  let trees='',rocks='',marks='',lamps='',siteLights='',shore='',ground='';
+  // Repeatable groves and varied canopy silhouettes, never inside roads or the sea.
+  const planted=[];
+  for(let i=0;i<620;i++){
+   const x=15+(i*137.51%970),y=12+(i*91.73%626),r=3.6+(i%6)*1.05;
+   if(!openGround(x,y,r+4)||planted.some(([px,py])=>Math.hypot(px-x,py-y)<r+5))continue;
+   planted.push([x,y]);trees+=tree(x,y,r,i);
+  }
+  for(let i=0;i<210;i++){
+   const x=10+i*83.7%980,y=10+i*57.23%630,r=2+i%5;
+   if(!openGround(x,y,r))continue;
+   rocks+=poly([[x-r,y],[x-r*.4,y-r*.65],[x+r*.55,y-r*.4],[x+r,y],[x+r*.4,y+r*.35]],'var(--site-accent,#89936e)','opacity=".36"');
+  }
+  for(let i=0;i<20;i++){
+   const x=25+i*49.7%940,y=20+i*103.3%605;
+   ground+=ellipse(x,y,30+i%4*18,13+i%5*4,'var(--site-accent,#89936e)','opacity=".09"');
+  }
+  for(let i=0;i<11;i++){
+   const x=916+(i*17%64),y=16+i*30;
+   shore+='<path d="M'+x+' '+y+'q12 -3 23 0" stroke="#a0d4ce" stroke-width="1.3" fill="none" opacity=".32"/>';
+  }
+  for(let i=0;i<13;i++){const x=95+i*48;marks+=rect(x,529,22,3,'#d5dbca');lamps+=ellipse(x,501,2.3,2.3,'currentColor','class="campus-road-light"')+ellipse(x,562,2.3,2.3,'currentColor','class="campus-road-light"')}
+  for(const [x,y] of [[116,103],[350,103],[458,103],[714,103],[751,195],[751,286],[751,365],[858,410],[231,430],[618,430],[364,235],[448,235],[468,371],[716,371],[789,253],[879,253],[789,365],[879,365]])siteLights+=pole(x,y);
+  return '<svg class="campus-terrain" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><pattern id="campus-grain" width="43" height="37" patternUnits="userSpaceOnUse"><path d="M3 11l5 -2m17 16l7 2m-2 -19l4 -1" stroke="#d0dbad" stroke-width="1" opacity=".18"/></pattern><linearGradient id="campus-water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#528d96"/><stop offset="1" stop-color="#27576d"/></linearGradient></defs>'+
+  '<g class="campus-ground"><rect width="1000" height="650" fill="var(--site-ground,#536c52)"/>'+ground+'<rect width="1000" height="650" fill="url(#campus-grain)"/>'+
+  '<g class="campus-coast"><path d="M830 -10 Q804 70 877 153T919 299Q884 366 1000 410V0Z" fill="#a4b6a0"/><path d="M850 -10Q824 67 895 150T938 295Q903 360 1000 389V0Z" fill="url(#campus-water)"/><path d="M851 -10Q825 67 896 150T939 295Q904 360 1000 389" stroke="#c0dfd1" opacity=".5" stroke-width="2" fill="none"/>'+shore+'</g>'+
+  '<g fill="none" stroke="var(--site-accent,#89936e)" opacity=".38" stroke-width="2"><path d="M-20 65Q140 -30 280 34T610 27T850 35"/><path d="M-15 90Q135 3 268 59T610 50T844 60"/><path d="M-20 400Q45 337 104 385T145 463"/><path d="M771 650Q788 575 920 544T1030 460"/><path d="M796 650Q825 593 930 566T1030 490"/></g><g class="campus-trees">'+trees+'</g><g class="campus-rocks">'+rocks+'</g>'+
+  road(paths)+
+  // Dedicated wide rollout road from the assembly apron toward the launch site.
+  '<g data-zone="rollout-road">'+road('M696 330H751V376H852V446',34,25)+'<path d="M710 344h24m-7 -4 7 4 -7 4M765 390h26m-7 -4 7 4 -7 4" fill="none" stroke="#e1b96d" stroke-width="1.8"/></g>'+
+  aprons.map(a=>rect(...a,'#657773','rx="9" stroke="#a5ada0" stroke-width="2"')).join('')+
+  // Short taxiway connects the hangar-side access road to the runway.
+  '<path d="M618 407V500" fill="none" stroke="#4b5d60" stroke-width="18"/><path d="M618 407V500" stroke="#d6b86d" stroke-width="1.5" stroke-dasharray="7 6"/>'+
+  '<g transform="rotate(-6 380 530)"><rect x="49" y="489" width="700" height="84" rx="6" fill="#273e41"/><rect x="57" y="496" width="684" height="70" rx="3" fill="#485a60" stroke="#a5ada2" stroke-width="2"/>'+marks+'<g fill="#d1d9ca">'+Array.from({length:6},(_,i)=>rect(69+i*6,503,3,16,'#d1d9ca')+rect(69+i*6,543,3,16,'#d1d9ca')+rect(702+i*5,503,3,16,'#d1d9ca')+rect(702+i*5,543,3,16,'#d1d9ca')).join('')+'</g><text x="114" y="522" fill="#d1d9ca" font-size="13" font-family="monospace">09</text><text x="670" y="552" fill="#d1d9ca" font-size="13" font-family="monospace">27</text></g>'+
+  '<g data-zone="propellant-storage">'+rect(...serviceZone,'#626e69','rx="5" stroke="#9ea79c" stroke-width="1.5"')+rect(789,263,87,83,'#7b8278','rx="4"')+
+  '<path d="M804 286V327H855V345M855 286V327M804 327H855" fill="none" stroke="#c0ad78" stroke-width="3"/>'+
+  [807,851].map(x=>tank(x,288,13,19)).join('')+[807,851].map(x=>tank(x,327,13,19)).join('')+block(820,346,22,10,10,'#9eaeab','#788b8e')+fence(784,257,97,104)+
+  '<text x="832" y="358" text-anchor="middle" fill="#e4d7ab" font-size="7.5" font-family="monospace">PROPELLANT</text></g>'+
+  '<g data-zone="utilities">'+rect(...utilityZone,'#657773','rx="5" stroke="#99aaa0"')+block(373,163,44,19,17)+block(373,190,44,19,13)+panelArray(374,211)+panelArray(408,211)+panelArray(374,226)+panelArray(408,226)+
+  '<text x="404" y="143" fill="#d6dfce" text-anchor="middle" font-size="7" font-family="monospace">UTILITIES</text></g>'+
+  '<g data-zone="parking">'+parking(128,220,17)+parking(478,216,18)+parking(128,375,17)+parking(478,375,18)+'</g>'+
+  '<g data-zone="service-details">'+block(690,422,28,14,12,'#b1bdba','#7e9296')+rect(692,413,10,6,'#425d66')+
+  '<g transform="translate(707 350)"><rect width="18" height="8" rx="1.5" fill="#c3ad72"/><rect x="13" width="8" height="8" rx="1.2" fill="#8da2a3"/><rect x="14" y="1" width="4" height="6" fill="#38545c"/><path d="M3 0V8M10 0V8" stroke="#837e63"/></g>'+
+  '<g transform="translate(674 425)"><rect width="18" height="8" rx="1.5" fill="#9eaeb0"/><rect x="13" width="8" height="8" rx="1.2" fill="#d0d5c4"/><rect x="14" y="1" width="4" height="6" fill="#38545c"/></g></g>'+
+  '<g class="campus-site-lights">'+siteLights+'</g></g>'+
+  '<g class="campus-road-lights" transform="rotate(-6 380 530)">'+lamps+'</g></svg>';
+ }
 export function mountSpaceCenter(map){
  const campus=map.querySelector('.center-campus');
  campus.insertAdjacentHTML('afterbegin',terrain());

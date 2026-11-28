@@ -30,3 +30,7 @@ the simulation in the background. Reduced-motion preferences disable transitions
 `npm test` covers solar geometry, phases, lamps and clock wrapping.
 The Playwright suite includes facility keyboard navigation, time advancement,
 reload persistence and responsive campus checks.
+
+## Campus layout polish
+
+The assembly hangar is now on the lower industrial apron, adjacent to the rollout route to the launch complex and the runway taxiway. The four propellant tanks have a dedicated fenced service compound off the rollout road; the former tank location is a utilities yard with solar panels. Added planted groves, parking bays, service vehicles, lamp posts, coastal detail and terrain shading. Off-world campuses show mineral scatter instead of Earth vegetation, but retain their technical infrastructure. These decorative facilities do not change simulation mechanics.

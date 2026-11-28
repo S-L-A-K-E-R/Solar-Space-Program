@@ -7,12 +7,15 @@
 .campus-ground {filter:brightness(var(--campus-bright,1));transition:filter .45s ease}
 .center-campus:after {content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,rgba(255,155,74,var(--campus-warm,0)),transparent 65%);opacity:.18;pointer-events:none;border-radius:20px}
 .center-map:not([data-body="Earth"]) .campus-coast,.center-map:not([data-body="Earth"]) .campus-trees {display:none}
+#baseMap[data-body="Earth"] .campus-rocks {display:none}
+.campus-site-lights {color:#c3c9b5}
+.campus-site-lamp {fill:#ffe4a3;opacity:calc(.35 + .65 * var(--campus-lamps,0));filter:drop-shadow(0 0 calc(var(--campus-lamps,0) * 4px) #ffd98c)}
 .campus-road-lights {color:#9de9f5;opacity:var(--campus-lamps,0);filter:drop-shadow(0 0 4px #64e4ff)}
 .center-map .facility {position:absolute;display:flex;flex-direction:column;gap:0;align-items:center;justify-content:center;transform:translate(-50%,-50%);width:clamp(108px,22%,230px);min-width:0;padding:0;background:transparent;border:0;box-shadow:none;border-radius:9px;text-align:center;z-index:2;touch-action:manipulation;transition:transform .15s ease}
 .center-map .facility.control {left:23%;top:25%}
-.center-map .facility.hangar {left:59%;top:24%}
+.center-map .facility.hangar {left:59%;top:51%}
 .center-map .facility.contracts {left:23%;top:52%}
-.center-map .facility.lab {left:59%;top:51%}
+.center-map .facility.lab {left:59%;top:24%}
 .center-map .facility.pad {left:85%;top:77%;width:23%}
 .campus-building {display:block;width:100%;height:auto;overflow:visible;transition:filter .18s ease}
 .campus-structure {filter:brightness(var(--campus-bright,1));transition:filter .45s ease}
