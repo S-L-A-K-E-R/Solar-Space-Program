@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.7 — advanced space physics.**
+**Alpha 0.8 — mission operations.**
+
+See [v0.8 release notes and mission control guide](docs/V0.8.md).
 
 See [v0.7 release notes and model assumptions](docs/V0.7.md).
 
@@ -60,6 +62,8 @@ src/
   career.mjs            mission lifecycle, discoveries and research
   network.mjs           communication relay graph
   worker.mjs            background trajectory computation
+  operations.mjs        fleet schedule, alerts and atomic advancement
+  operations-ui.mjs     command center and forecast controls
   map.mjs               floating-origin perspective Canvas map, trajectory picking
   ship-view.mjs         optional Three.js vessel visualization
   app.mjs               scene navigation, controls, game orchestration

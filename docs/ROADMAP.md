@@ -35,5 +35,8 @@ Eight additional moons, geographic site launch/landing guidance, atlas, regional
 ## 0.7: advanced space physics (implemented vertical slice)
 Bounded ephemeris caching, local-error-controlled coast RK4, four atmosphere profiles, thermal dose and failure, entry telemetry, dense trajectory interpolation and hyperbolic encounter diagnostics. See [release notes](V0.7.md). Remaining: precision ephemerides, adaptive burn/entry integration, exact event roots, full thermal/structural simulation, transfer optimization and profiling.
 
+## 0.8: mission operations (implemented vertical slice)
+Full-width fleet command center, current connectivity and alerts, shared manoeuvre/deadline timeline, fixed-interval and next-event forecasts, all-fleet loss confirmation, safety-margin reforecast and transactional clock advancement. See [release notes](V0.8.md). Remaining: autonomous recovery, future resource alarms, detailed command uplink, continuous scheduled time warp, performance profiling and browser tests.
+
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.
