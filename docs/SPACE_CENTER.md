@@ -1,36 +1,33 @@
 # Space center campus
 
-The surface center now uses a responsive, dependency-free SVG campus. Five distinct
-facilities have architectural shapes, paved aprons, roads, a marked runway, a launch
-tower and a landscaped Earth coast. Native facility buttons retain the existing
-navigation and keyboard activation. Hover or focus outlines a building and boosts
-its window illumination; the current facility has a persistent outline. The
-Space center navigation button opens an unobstructed campus overview.
+The default campus is now procedural low-poly Three.js with a fixed oblique
+orthographic camera, directional solar lighting and real shadow maps. It reuses
+the pinned Three.js version of spacecraft engineering. Facility buttons are
+projected onto the scene and retain the existing agency navigation and keyboard
+activation. The original SVG remains available if the library or WebGL fails.
 
-## Simulation lighting
+The five facilities, runway and hangar-to-launch corridor retain their layout.
+The fenced four-tank yard and solar utility compound are separate. Parking,
+coastal vegetation, satellite dishes, towers, a launch gantry and runway
+lights add detail. Off-world campuses retain their terrain palettes and rocks.
 
-The shared, committed `game.time` drives the scene. The base reference location
-is the first available launch site for its current body (Earth: Kourou; Moon:
-Sea of Tranquility; Mars: Jezero). The launch-site selector remains independent.
-The local surface normal and vector toward the Sun use the same ephemeris and
-rotation as the existing physics engine. Local solar time comes from the solar
-hour angle; elevation controls ground and building brightness, sunset warmth,
-shadow direction and nighttime lamps. The phase readout follows dawn, morning,
-noon, afternoon, evening, getting late and complete night. Other planets use
-their modeled rotation and terrain palette; the model does not add axial tilt,
-weather, seasonal sky scattering or civil time zones.
+Six moving vehicles and fifteen suited personnel follow waypoint loops. Their
+motion is decorative, not crew or traffic AI, and does not advance game time.
 
-The clock updates on committed time changes and after loading a save or changing
-bases. Prediction previews do not advance the center; the Advance time button
-opens the existing fleet/surface time control. No real-time animation advances
-the simulation in the background. Reduced-motion preferences disable transitions.
+Committed game time still controls solar hour, elevation and the phase clock.
+Local east, north and up solar components orient the sun and its shadows.
+Twilight warmth, nighttime ambient lighting, emissive windows and runway
+markers, and local point lights respond to solar elevation. Other planets use
+their modeled rotation. The camera is fixed and the scene does not model
+weather, seasons or civil time zones.
+
+Pixel ratio and animation cadence are capped. Vegetation is instanced;
+animation stops when the campus is hidden or the tab is inactive, and
+reduced-motion mode freezes decorative activity without freezing solar updates.
 
 ## Verification
 
-`npm test` covers solar geometry, phases, lamps and clock wrapping.
-The Playwright suite includes facility keyboard navigation, time advancement,
-reload persistence and responsive campus checks.
-
-## Campus layout polish
-
-The assembly hangar is now on the lower industrial apron, adjacent to the rollout route to the launch complex and the runway taxiway. The four propellant tanks have a dedicated fenced service compound off the rollout road; the former tank location is a utilities yard with solar panels. Added planted groves, parking bays, service vehicles, lamp posts, coastal detail and terrain shading. Off-world campuses show mineral scatter instead of Earth vegetation, but retain their technical infrastructure. These decorative facilities do not change simulation mechanics.
+Run npm test for solar geometry, SVG fallback and waypoint interpolation.
+Playwright covers keyboard navigation, simulation time, save persistence,
+responsive layout and blocked-CDN fallback. Visual WebGL review remains
+recommended.

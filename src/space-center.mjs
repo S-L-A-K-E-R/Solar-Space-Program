@@ -21,7 +21,7 @@ export function solarLighting(body,t,site=S.launchSites(body)[0]||S.forBody(body
  const daylight=smooth(-12,32,elevation),lamps=1-smooth(-8,8,elevation),warm=smooth(-10,1,elevation)*(1-smooth(7,30,elevation));
  const length=clamp(1/Math.max(.25,Math.tan(Math.max(0,elevation)*Math.PI/180)),.25,3.6);
  const horizontal=Math.hypot(e,n)||1;
- return {elevation,hour,phase,daylight,lamps,warm,shadowX:-e/horizontal*length*7,shadowY:n/horizontal*length*5,shadowOpacity:smooth(-2,8,elevation)*.55};
+ return {elevation,hour,phase,daylight,lamps,warm,sunEast:e,sunNorth:n,sunUp:vertical,shadowX:-e/horizontal*length*7,shadowY:n/horizontal*length*5,shadowOpacity:smooth(-2,8,elevation)*.55};
 }
 export function formatSolarHour(hour){const minutes=Math.floor(wrap(hour)*60+1e-8)%1440;return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0')}
 
@@ -161,17 +161,23 @@ function art(kind){
   '<g class="campus-site-lights">'+siteLights+'</g></g>'+
   '<g class="campus-road-lights" transform="rotate(-6 380 530)">'+lamps+'</g></svg>';
  }
+const campusViews=new WeakMap();
 export function mountSpaceCenter(map){
+ if(campusViews.has(map))return;
+ const state={view:null,latest:null};campusViews.set(map,state);map.dataset.renderer='loading';
  const campus=map.querySelector('.center-campus');
  campus.insertAdjacentHTML('afterbegin',terrain());
  for(const b of campus.querySelectorAll('.facility')){
   const kind=['control','hangar','contracts','lab','pad'].find(k=>b.classList.contains(k));
   b.querySelector('i').outerHTML=art(kind);
  }
+ const fallback=()=>{map.classList.remove('campus-3d');map.dataset.renderer='fallback';state.view=null;campus.querySelector('.campus-canvas')?.remove()};
+ import('./campus-3d.mjs').then(({createCampus3D})=>createCampus3D(campus,()=>{map.classList.add('campus-3d');map.dataset.renderer='3d'},fallback)).then(view=>{state.view=view;if(state.latest)view.update(...state.latest)}).catch(fallback);
 }
 export function updateSpaceCenter(map,game,panel){
  const body=game.base,site=S.launchSites(body)[0]||S.forBody(body)[0]||{lat:0,lon:0,name:'Reference site'},env=S.environment(body);
  const light=solarLighting(body,game.time,site);
+ const state=campusViews.get(map);if(state){state.latest=[light,body,env];state.view?.update(...state.latest)}
  map.dataset.body=body;map.dataset.phase=light.phase;
  const style=map.style;
  const variables={'--site-ground':env.ground,'--site-accent':env.accent,'--campus-bright':(.24+.76*light.daylight).toFixed(3),'--campus-lamps':light.lamps.toFixed(3),'--campus-warm':light.warm.toFixed(3),'--campus-shadow-x':light.shadowX.toFixed(2)+'px','--campus-shadow-y':light.shadowY.toFixed(2)+'px','--campus-shadow-opacity':light.shadowOpacity.toFixed(3)};

@@ -39,3 +39,14 @@
 @media(max-width:850px) {.center-campus {right:calc(42vw + 14px);top:120px}.center-map .facility {width:26%;min-width:76px}.center-map .facility.pad {width:26%;left:83%}.center-map .facility small {display:none}.center-map .facility span {font-size:9px;white-space:normal}.campus-clock {left:12px}}
 @media(max-width:620px) {.base-map.center-map {height:475px;min-height:475px}.center-campus,.campus-overview .center-campus {inset:104px 7px 67px}.center-campus:before,.campus-overview .center-campus:before {inset:-104px -7px -67px}.center-map .facility {width:25%;min-width:0}.center-map .facility.pad {width:26%}.center-map .facility span {font-size:8px;line-height:1.12;padding:4px}.campus-clock {left:10px;bottom:22px;padding:5px 8px;gap:8px}.campus-clock strong {font-size:12px}.campus-clock small {font-size:9px}.center-map .map-label {left:12px;bottom:6px;font-size:9px}}
 @media(prefers-reduced-motion:reduce) {.center-map *, .center-map *:before {transition:none!important}}
+
+/* Progressive 3D enhancement; native facility HUD stays intact. */
+.campus-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:20px;pointer-events:none;z-index:1;visibility:hidden}
+.campus-3d .campus-canvas{visibility:visible}
+.campus-3d .campus-terrain,.campus-3d .campus-building{display:none}
+.campus-3d .center-campus:after{display:none}
+.center-map.campus-3d .facility{left:var(--campus-x,50%);top:var(--campus-y,50%);width:max-content;max-width:29%;min-width:0;transform:translate(-50%,-50%);z-index:2}
+.center-map.campus-3d .facility:is(:hover,:focus-visible){transform:translate(-50%,-50%) scale(1.04);z-index:3}
+.center-map.campus-3d .facility span{white-space:normal;text-align:center}
+.center-map.campus-3d .facility:focus-visible span{outline:2px solid #a9f4eb;outline-offset:2px}
+@media(max-width:620px){.center-map.campus-3d .facility{max-width:30%}.center-map.campus-3d .facility span{font-size:8px}}

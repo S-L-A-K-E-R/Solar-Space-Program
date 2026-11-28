@@ -30,3 +30,14 @@ for(const width of [390,768,1440])test('space center campus fits '+width+'px',as
  for(const facility of await map.locator('.facility').all())await expect(facility).toBeInViewport();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(3);
 });
+
+test('campus remains navigable when Three.js cannot load',async({page})=>{
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',route=>route.abort());
+ await page.goto('/');
+ const map=page.locator('#baseMap');
+ await expect(map).toHaveAttribute('data-renderer','fallback');
+ await page.locator('#baseNav [data-panel="overview"]').click();
+ await expect(map.locator('.campus-building:visible')).toHaveCount(5);
+ await map.locator('[data-panel="launch"]').click();
+ await expect(page.locator('#launchDesign')).toBeVisible();
+});

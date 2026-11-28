@@ -41,3 +41,20 @@ test('campus keeps launch infrastructure independent of Earth-only vegetation',a
  assert.equal((storage.match(/fill="#d5dfdc"/g)||[]).length,4);
  assert.ok(!storage.includes('class="campus-trees"'));
 });
+
+import {routeAt,anchors} from '../src/campus-3d.mjs';
+test('3D solar direction is a unit vector in the local frame',()=>{
+ for(const body of ['Earth','Moon','Mars'])for(let i=0;i<24;i++){
+  const l=solarLighting(body,P.epoch+i*3600);
+  assert.ok(Math.abs(Math.hypot(l.sunEast,l.sunNorth,l.sunUp)-1)<1e-8);
+  assert.ok(Math.abs(l.sunUp-Math.sin(l.elevation*Math.PI/180))<1e-8);
+ }
+});
+test('ambient routes interpolate at constant distance and wrap',()=>{
+ const path=[[0,0],[10,0],[10,20],[0,20]];
+ assert.deepEqual(routeAt(path,5),{x:5,z:0,heading:Math.PI/2});
+ assert.deepEqual(routeAt(path,20),{x:10,z:10,heading:0});
+ assert.deepEqual(routeAt(path,65),routeAt(path,5));
+ assert.deepEqual(routeAt(path,-5),routeAt(path,55));
+ assert.equal(Object.keys(anchors).length,5);
+});
