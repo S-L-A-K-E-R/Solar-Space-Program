@@ -28,7 +28,7 @@ export function mountEngineering(host,{game,onSave,onLegacy}){
   $('engineeringStats').innerHTML=metric('Parts',parts.length)+metric('Wet mass',fmt((d.dry+d.fuel)/1000,2)+' t')+metric('Dry mass',fmt(d.dry/1000,2)+' t')+metric('Propellant',fmt(d.fuel/1000,2)+' t')+metric('Ideal Δv',fmt(d.deltaV)+' m/s')+metric('Earth TWR',fmt(d.thrust/((d.dry+d.fuel)*P.G0),2))+metric('Cost',fmt(d.cost)+' CR');
   let ready=true;try{E.specs(parts,P.AU,P.G0)}catch{ready=false}
   $('engineeringStages').innerHTML=d.stages.map((s,i)=>'<div class="stage-card"><strong>STAGE '+(i+1)+'</strong>'+metric('Fuel',fmt(s.fuel/1000,1)+' t')+metric('Thrust',fmt(s.thrust/1000)+' kN')+metric('Isp',s.thrust?fmt(s.isp)+' s':'—')+metric('Δv',s.thrust?fmt(s.isp*P.G0*Math.log((s.dry+s.fuel)/s.dry))+' m/s':'—')+(!s.fuel||!s.thrust?'<small class="danger">Tank and engine required</small>':'')+'</div>').join('');
-  $('engineeringSave').disabled=!ready||game.designs.length>=200;$('engineeringUndo').disabled=!past.length;$('engineeringRedo').disabled=!future.length;$('engineeringCount').disabled=mode!=='radial';
+  $('engineeringSave').disabled=!ready||game.designs.length>=200;$('engineeringSave').title=!ready?'Each stage needs a tank and engine':game.designs.length>=200?'Blueprint limit reached':'Save a new independent blueprint';$('engineeringUndo').disabled=!past.length;$('engineeringRedo').disabled=!future.length;$('engineeringCount').disabled=mode!=='radial';
   $('engineeringLoad').innerHTML='<option value="">Select saved design…</option>'+game.designs.map((b,i)=>b.parts?'<option value="'+i+'">'+esc(b.name)+'</option>':'').join('');
   view?.update({parts,selected,sockets,mode,symmetry,initialized:true},forceFit||fit);fit=false
  }
@@ -41,7 +41,7 @@ export function mountEngineering(host,{game,onSave,onLegacy}){
  $('engineeringTree').onclick=e=>{const b=e.target.closest('[data-id]');if(b)select(b.dataset.id)};
  $('engineeringMode').onchange=e=>{mode=e.target.value;refresh()};$('engineeringCount').onchange=e=>{symmetry=+e.target.value;refresh()};
  $('engineeringAttach').onclick=()=>{const s=sockets[+$('engineeringSocket').value];if(s)attach(s)};
- $('engineeringRemove').onclick=()=>{try{const next=E.remove(parts,selected);record();parts=next;selected='pod';refresh(true);status('Removed selected part and attached descendants.')}catch(e){status(e.message)}};
+ $('engineeringRemove').onclick=()=>{try{const next=E.remove(parts,selected);record();parts=next;selected='pod';refresh(true);status('Removed selected part and attached descendants. Undo restores the branch.')}catch(e){status(e.message)}};
  $('engineeringUndo').onclick=()=>{if(past.length){future.push(snapshot());restore(past.pop())}};$('engineeringRedo').onclick=()=>{if(future.length){past.push(snapshot());restore(future.pop())}};
  $('engineeringFit').onclick=()=>view?.fit();
  function replace(next,label){record();parts=clone(next);selected='pod';$('engineeringName').value=label;refresh(true)}

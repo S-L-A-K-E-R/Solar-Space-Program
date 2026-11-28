@@ -24,5 +24,5 @@ export async function createEngineeringView(host,callbacks){
  canvas.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&drag.button===0){const p=pick(e);if(p.socket)callbacks.attach(p.socket);else if(p.part)callbacks.select(p.part)}drag=null});
  canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('lostpointercapture',()=>drag=null);canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(2,Math.min(100,distance*Math.exp(e.deltaY*.001)));queue()},{passive:false});
  canvas.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy'});canvas.addEventListener('drop',e=>{e.preventDefault();const p=pick(e),type=e.dataTransfer.getData('text/plain');if(p.socket)callbacks.attach(p.socket,type)});
- resize();return {update,fit(){if(state)update(state,true)},dispose(){dead=true;cancelAnimationFrame(frame);obs.disconnect();disposeTree(scene);renderer.dispose();canvas.remove()}}
+ resize();return {update,fit(){if(state)update(state,true)},dispose(){dead=true;cancelAnimationFrame(frame);obs.disconnect();disposeTree(scene);renderer.dispose();renderer.forceContextLoss();canvas.remove()}}
 }
