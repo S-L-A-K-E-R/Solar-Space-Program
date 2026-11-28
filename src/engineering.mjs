@@ -5,7 +5,7 @@ function engineering(){
   smallTank:{name:'Compact tank',category:'Propellant',mass:260,fuel:8500,cost:1800,h:.8,r:.72,count:'tanks'},
   lifter:{name:'Atlas lift engine',category:'Propulsion',mass:700,thrust:560000,isp:450,cost:4000,h:.55,r:.23,count:'engines'},
   vacuum:{name:'Vela vacuum engine',category:'Propulsion',mass:390,thrust:180000,isp:510,cost:5500,h:.72,r:.23,count:'engines'},
-  ion:{name:'Pulse low-thrust engine',category:'Propulsion',mass:180,thrust:12000,isp:1400,cost:7500,h:.45,r:.18,count:'engines'},
+  ion:{name:'Pulse high-efficiency engine',category:'Propulsion',mass:180,thrust:12000,isp:1400,cost:7500,h:.45,r:.18,count:'engines'},
   decoupler:{name:'Stage separator',category:'Structure',mass:180,cost:1800,h:.95,r:.26},
   panel:{name:'Solar array',category:'Utility',mass:90,energy:20,solar:1.8,cost:1200,h:.18,r:.25,count:'panels'},
   antenna:{name:'Communications antenna',category:'Utility',mass:150,range:4,cost:2000,h:.3,r:.18,count:'antenna'},
