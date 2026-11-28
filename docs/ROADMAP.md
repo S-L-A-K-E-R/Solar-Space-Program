@@ -32,5 +32,8 @@ Modular part graph, axial and ring sockets, radial and planar symmetry, engine f
 ## 0.6: planetary exploration (implemented vertical slice)
 Eight additional moons, geographic site launch/landing guidance, atlas, regional surveys, three new contracts, procedural terrain and body-specific environments. See [release notes](V0.6.md). Remaining: precision moon ephemerides, actual terrain, terrain collision, surface traversal, physical outposts and richer atmosphere.
 
+## 0.7: advanced space physics (implemented vertical slice)
+Bounded ephemeris caching, local-error-controlled coast RK4, four atmosphere profiles, thermal dose and failure, entry telemetry, dense trajectory interpolation and hyperbolic encounter diagnostics. See [release notes](V0.7.md). Remaining: precision ephemerides, adaptive burn/entry integration, exact event roots, full thermal/structural simulation, transfer optimization and profiling.
+
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.

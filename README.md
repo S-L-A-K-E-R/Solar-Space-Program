@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.6 — planetary exploration.**
+**Alpha 0.7 — advanced space physics.**
+
+See [v0.7 release notes and model assumptions](docs/V0.7.md).
 
 See [v0.6 release notes](docs/V0.6.md).
 
