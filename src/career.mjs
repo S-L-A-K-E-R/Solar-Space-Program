@@ -41,7 +41,7 @@ export function career(P,specs){
  function migrate(g){
   g.log??=[];g.discoveries??=[];g.reputation??={};for(const f of g.fleet){f.samples??=[];f.relay??=false;f.surfaceLab??=false;f.recovered??=false}return g;
  }
- function note(g,text){g.log??=[];g.log.unshift({t:g.time,text});g.log.length=Math.min(g.log.length,100)}
+ function note(g,text){g.log??=[];g.log.unshift({t:g.time,text:String(text).slice(0,512)});g.log.length=Math.min(g.log.length,100)}
  function discovery(g,key,description,science=5){g.discoveries??=[];if(g.discoveries.length>=100||g.discoveries.some(x=>x.key===key))return false;g.discoveries.push({key,description,t:g.time});g.science+=science;note(g,'Discovery: '+description+' (+'+science+' RP)');return true}
  const assigned=(g,f)=>g.contracts.filter(c=>c.state==='accepted'&&c.vessel===f.id);
  function complete(g,c){if(c.state!=='accepted')return;c.state='complete';c.phase='complete';g.money+=c.reward;g.science+=c.science;g.progress++;g.reputation??={};g.reputation[c.sponsor]=(g.reputation[c.sponsor]||0)+1;note(g,'Completed '+c.title+' · +'+c.reward+' CR / +'+c.science+' RP')}
