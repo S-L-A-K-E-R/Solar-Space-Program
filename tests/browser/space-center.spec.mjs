@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('space center buildings are keyboard and pointer accessible and use simulation time',async({page})=>{
+ // The two animation assertions each allow 60 seconds, in addition to navigation and reload.
+ test.setTimeout(150000);
  await page.goto('/');await page.locator('#resume').click();
  const map=page.locator('#baseMap');
  await expect(map.locator('.campus-building')).toHaveCount(6);
