@@ -15,8 +15,8 @@
 .center-map .facility.control {left:23%;top:25%}
 .center-map .facility.hangar {left:59%;top:51%}
 .center-map .facility.contracts {left:23%;top:52%}
-.center-map .facility.lab {left:59%;top:24%}
-.center-map .facility.pad {left:85%;top:77%;width:23%}
+.center-map .facility.lab {left:85%;top:77%}
+.center-map .facility.pad {left:59%;top:24%;width:23%}
 .campus-building {display:block;width:100%;height:auto;overflow:visible;transition:filter .18s ease}
 .campus-structure {filter:brightness(var(--campus-bright,1));transition:filter .45s ease}
 .campus-shadow {opacity:var(--campus-shadow-opacity,.3);transform:translate(var(--campus-shadow-x,0px),var(--campus-shadow-y,0px));transition:transform .45s ease,opacity .45s ease}
@@ -36,7 +36,7 @@
 .campus-overview .center-campus {right:12px}
 .campus-overview .center-campus:before {right:-12px}
 @media(max-width:1100px) {.center-campus {right:calc(min(370px,38vw) + 30px)}.center-map .facility span {padding:4px 5px}.center-map .facility small {font-size:9px}}
-@media(max-width:850px) {.center-campus {right:calc(42vw + 14px);top:120px}.center-map .facility {width:26%;min-width:76px}.center-map .facility.pad {width:26%;left:83%}.center-map .facility small {display:none}.center-map .facility span {font-size:9px;white-space:normal}.campus-clock {left:12px}}
+@media(max-width:850px) {.center-campus {right:calc(42vw + 14px);top:120px}.center-map .facility {width:26%;min-width:76px}.center-map .facility.pad {width:26%}.center-map .facility small {display:none}.center-map .facility span {font-size:9px;white-space:normal}.campus-clock {left:12px}}
 @media(max-width:620px) {.base-map.center-map {height:475px;min-height:475px}.center-campus,.campus-overview .center-campus {inset:104px 7px 67px}.center-campus:before,.campus-overview .center-campus:before {inset:-104px -7px -67px}.center-map .facility {width:25%;min-width:0}.center-map .facility.pad {width:26%}.center-map .facility span {font-size:8px;line-height:1.12;padding:4px}.campus-clock {left:10px;bottom:22px;padding:5px 8px;gap:8px}.campus-clock strong {font-size:12px}.campus-clock small {font-size:9px}.center-map .map-label {left:12px;bottom:6px;font-size:9px}}
 @media(prefers-reduced-motion:reduce) {.center-map *, .center-map *:before {transition:none!important}}
 

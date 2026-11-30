@@ -1,6 +1,6 @@
 // Campus coordinates: +X east, +Z south, +Y up. No game-state writes.
-// The mainland operations district is west, the observatory is on the eastern island.
-export const anchors={control:[-85,220],lab:[1140,220],contracts:[-85,386],hangar:[585,386],pad:[850,581],antenna:[220,-13]};
+// The mainland operations district is west, the launch complex is on the eastern island.
+export const anchors={control:[-85,220],lab:[850,581],contracts:[-85,386],hangar:[585,386],pad:[1140,220],antenna:[220,-13]};
 export const mainland=[[-305,720],[-350,530],[-337,350],[-285,205],[-290,55],[-245,-68],[-155,-146],[5,-184],[165,-164],[290,-180],[400,-145],[530,-155],[675,-122],[792,-83],[870,-16],[910,72],[915,155],[937,252],[954,348],[982,430],[1010,530],[976,662],[820,740],[525,786],[215,773],[-65,753]];
 export const researchIsland=[[994,110],[1018,56],[1090,25],[1205,29],[1290,60],[1333,120],[1343,204],[1302,265],[1242,303],[1125,310],[1040,280],[993,241],[984,175]];
 export const bridges=[[885,103,1035,103],[900,235,1035,235]];
@@ -164,20 +164,26 @@ export async function createCampus3D(campus,onReady,onFailure){
  dish(-64,155,99,12);dish(-134,160,29,10);
  box(-108,169,4,43,29,m.dark,28);
  building(-85,326,136,65,25);building(-85,327,75,42,12,m.steel,29);box(-85,361,26,1.4,19,m.glass,1);box(-85,370,46,20,3,m.orange,23);for(const x of [-106,-64])box(x,377,2,2,23,m.steel,1);
+ {
+ const before=new Set(world.children);
  building(1125,164,139,70,30);building(1090,158,51,48,31,m.steel,34);dish(1090,158,68,11);
- // A larger observatory is the island's landmark.
+ // The observatory is part of the mainland research campus.
  cyl(1180,162,38,27,m.white,1);cyl(1180,162,36,14,m.steel,28);
  const dome=mesh(new T.SphereGeometry(1,40,20,0,Math.PI*2,0,Math.PI/2),mat(0x345e78,{metalness:.5,roughness:.19}),1180,42,162,36,36,36);dome.castShadow=true;
  const ribGeometry=new T.TorusGeometry(36,.65,5,28,Math.PI/2);
  for(let j=0;j<8;j++){const rib=group(1180,162,42);rib.rotation.y=j*Math.PI/4;mesh(ribGeometry,m.steel,0,0,0,1,1,1,rib);}
  cyl(1180,162,36.5,2,m.steel,42);box(1180,162,3,34,1.2,m.roof,77);
  for(const x of [1045,1250])box(x,215,18,14,.68,m.concrete,0,world,false);
+ for(const child of world.children)if(!before.has(child)){child.position.x+=-290;child.position.z+=341;}
+ }
  // Assembly hangar adjacent to the rollout corridor.
  box(585,325,167,84,61,m.white,1);box(585,325,175,88,5,m.roof,62);
  box(585,368,139,2,46,m.dark,1);box(585,369.2,128,2,40,m.steel,2);
  for(let x=527;x<=645;x+=13)box(x,371,1.3,1,40,m.roof,2);
  box(585,370,153,2,5,m.orange,48);for(let x=520;x<660;x+=19)box(x,370,10,2,4,glow,54);
  // Launch complex and gantry.
+ {
+ const before=new Set(world.children);
  cyl(850,505,46,3,m.edge,1);cyl(850,505,33,1,m.dark,4);
  for(let i=0;i<4;i++){const a=i*Math.PI/2;box(850+Math.cos(a)*39,505+Math.sin(a)*39,6,6,1.5,blue,3)}
  for(const x of [795,809])for(const z of [485,499])box(x,z,2.6,2.6,88,m.steel,1);
@@ -186,6 +192,8 @@ export async function createCampus3D(campus,onReady,onFailure){
  cyl(850,505,8,57,m.white,5);cyl(850,505,8.2,5,m.orange,33);mesh(cone,m.white,850,71,505,8,18,8);
  for(let i=0;i<4;i++){const a=i*Math.PI/2;const fin=box(850+Math.sin(a)*9,505+Math.cos(a)*9,3,11,15,m.steel,6);fin.rotation.y=a}
  building(914,551,43,28,14);
+ for(const child of world.children)if(!before.has(child)){child.position.x+=290;child.position.z+=-341;}
+ }
  // Four tanks in a fenced yard; solar panels in a separate utility plot.
  for(const x of [807,851])for(const z of [283,324]){cyl(x,z,13,22,m.white,2);mesh(sphere,m.white,x,24,z,13,5,13);cyl(x,z,13.5,2,m.steel,8)}
  for(const x of [807,851])strip(x,283,x,342,2.5,m.orange,1);strip(807,342,851,342,2.5,m.orange,1);
@@ -222,7 +230,7 @@ export async function createCampus3D(campus,onReady,onFailure){
  const lights=[];
  for(const [x,z] of [[-185,85],[-85,85],[119,85],[350,85],[458,85],[714,85],[771,195],[771,286],[771,365],[870,427],[-85,423],[640,430],[364,254],[448,254],[468,423],[716,423],[789,253],[879,365],[1050,85],[1240,85],[1050,253],[1240,253]]){
   cyl(x,z,.8,12,m.steel,1);box(x+2,z,5,2,1,m.steel,12);box(x+4,z,2,2,.7,glow,11.4)}
- for(const [x,z] of [[-85,215],[1140,215],[-85,365],[585,375],[850,535],[832,343],[220,-31]]){const l=new T.PointLight(0xffd3a0,0,105,2);l.position.set(x,19,z);world.add(l);lights.push(l)}
+ for(const [x,z] of [[-85,215],[1140,194],[-85,365],[585,375],[850,556],[832,343],[220,-31]]){const l=new T.PointLight(0xffd3a0,0,105,2);l.position.set(x,19,z);world.add(l);lights.push(l)}
  function vehicle(color,truck=false){const g=group();box(0,0,truck?7:5,truck?14:9,2.8,mat(color),1.3,g);box(0,truck?4:0,4.5,4,2.6,m.glass,4,g);
   if(truck)box(0,-3,6,7,4,m.roof,4,g);
   for(const x of [-2.6,2.6])for(const z of [-3,3]){const wheel=cyl(x,z,1.4,1.1,m.rubber,.15,g);wheel.rotation.z=Math.PI/2;wheel.position.y=1.35}

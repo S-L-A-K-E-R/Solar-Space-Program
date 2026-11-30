@@ -79,7 +79,7 @@ test('ambient traffic follows the paved network and marked areas stay clear',()=
  for(const [x,z] of [[404,310],[370,300],[780,90],[810,430],[-85,326],[585,325],[220,-60],[1140,164]])assert.equal(clearGround(x,z),false);
 });
 
-test('the expanded campus has dry facility plots and two bridged research-island crossings',()=>{
+test('the expanded campus has dry facility plots and two bridged launch-island crossings',()=>{
  for(const [x,z,w,d] of plots)for(const dx of [0,w/2,w])for(const dz of [0,d/2,d])assert.ok(onLand(x+dx,z+dz),JSON.stringify([x+dx,z+dz]));
  assert.ok(!onLand(960,103));assert.ok(!onLand(960,235));
  for(const [x,z,a,b] of bridges){
@@ -90,7 +90,7 @@ test('the expanded campus has dry facility plots and two bridged research-island
   const [x,z]=route[i],[a,b]=route[(i+1)%route.length];
   for(let j=0;j<=100;j++){const px=x+(a-x)*j/100,pz=z+(b-z)*j/100;assert.ok(onLand(px,pz)||onRoad(px,pz,bridges,35),JSON.stringify([px,pz]));}
  }
- assert.ok(anchors.control[0]<0&&anchors.contracts[0]<0&&anchors.lab[0]>1000);
+ assert.ok(anchors.control[0]<0&&anchors.contracts[0]<0&&anchors.pad[0]>1000&&anchors.lab[0]<1000);
 });
 test('mountain profiles are deterministic and decay to sea level',()=>{
  const peaks=[[0,0,100,100,400]];
