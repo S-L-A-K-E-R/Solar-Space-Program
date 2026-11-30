@@ -98,3 +98,17 @@ test('mountain profiles are deterministic and decay to sea level',()=>{
  assert.equal(mountainHeight(101,0,peaks),0);
  assert.ok(mountainHeight(50,0,peaks)>0&&mountainHeight(50,0,peaks)<400);
 });
+
+test('research camera has exact overview and focused endpoints with eased movement',async()=>{
+ const {campusFocusPose,anchors}=await import('../src/campus-3d.mjs');
+ const start=campusFocusPose(1.8,1600,0),end=campusFocusPose(1.8,1600,1);
+ assert.deepEqual(start,{position:[0,688,1565],target:[0,25,-35]});
+ assert.ok(end.target[0]>anchors.lab[0]-550);
+ assert.ok(end.position[1]<start.position[1]);
+ assert.deepEqual(campusFocusPose(1.8,1600,-1),start);
+ assert.deepEqual(campusFocusPose(1.8,1600,2),end);
+ const first=campusFocusPose(1.8,1600,.1),middle=campusFocusPose(1.8,1600,.5);
+ assert.ok(first.position[0]<end.position[0]*.1);
+ assert.ok(Math.abs(middle.position[0]-end.position[0]/2)<1e-8);
+ for(const aspect of [.5,1,2,3])assert.ok(campusFocusPose(aspect,1600,1).position.every(Number.isFinite));
+});
