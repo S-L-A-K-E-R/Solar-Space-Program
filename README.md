@@ -98,7 +98,7 @@ Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/plan
 Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).
 
 ### Interactive manoeuvre gizmo
-Select a burn and drag its six colored orbital-axis handles to edit its finite-burn vector. Hold Shift for fine adjustment. Live prediction runs while dragging. See [controls and physics](docs/MANOEUVRES.md).
+Drag a selected burn’s white diamond along its incoming trajectory to change the start time. The six colored handles adjust the burn vector, with Shift for fine control. A dashed flight path follows the drag and the full forecast runs on release. Auto shows one orbit after the final burn or uses your selected escape horizon. See [manoeuvre controls](docs/MANOEUVRES.md).
 
 ### Planetary exploration
 Eight additional moons, a planetary atlas, geographic launch and landing targets, regional science surveys and procedural surface environments. See [v0.6](docs/V0.6.md) for physics assumptions and controls.

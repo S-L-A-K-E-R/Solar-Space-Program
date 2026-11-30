@@ -7,6 +7,7 @@ import {archive} from './archive.mjs';
 import {configured,connect} from './cloud.mjs';
 import {createMap} from './map.mjs';
 import {A} from './manoeuvre.mjs';
+import {dragPreview,trackSection} from './flight-preview.mjs';
 import {N} from './network.mjs';
 import {O} from './operations.mjs';
 import {I} from './infrastructure.mjs';
@@ -14,12 +15,48 @@ import {renderInfrastructure} from './infrastructure-ui.mjs';
 import {renderOperations} from './operations-ui.mjs';
 const $=id=>document.getElementById(id),esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'∞',metric=(k,v)=>'<div class="metric"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>',options=(a,sel)=>a.map(x=>'<option '+(x===sel?'selected':'')+'>'+esc(x)+'</option>').join('');
 const vault=archive({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},G);
-let game=vault.boot(),panel='overview',designIndex=0,draft={...game.designs[0]},plan=null,coast=null,otherPlans=[],cursor=0,playing=false,busy=false,dirty=true,request=0,shipView=null,viewToken=0,lastFrame=0,activeWorker=null,previewTimer=null,previewRevision=0,previewReject=null,previewing=false,previewCache=null,selectedNode=null,gizmoDrag=null,editSerial=0,lastGizmoChange=null;
-const current=()=>game.fleet.find(f=>f.id===game.active),autoHorizon=()=>$('horizon').value==='auto',duration=()=>autoHorizon()?(previewCache?.seconds||7200):+$('horizon').value,show=(id,on)=>$(id).classList.toggle('hidden',!on),message=x=>{$('notice').textContent=x;$('predictionStatus').textContent=x},save=()=>{try{vault.save(game);$('save').title='Saved locally';if($('save').classList.contains('danger'))$('save').textContent='Save';$('save').classList.remove('danger');return true}catch(e){$('save').title=e.message;$('save').classList.add('danger');$('save').textContent='Save failed';$('menuStatus').textContent=e.message;return false}},top=()=>{$('topStats').innerHTML=['<span>MODE<b>'+esc(game.mode.toUpperCase())+'</b></span>','<span>CREDITS<b>'+ (game.mode==='creative'?'∞':fmt(game.money))+'</b></span>','<span>RESEARCH<b>'+fmt(game.science)+'</b></span>','<span>FLEET<b>'+game.fleet.length+'</b></span>'].join('');$('offerCount').textContent=game.contracts.filter(c=>c.state==='offered').length+' available'};
-function work(q){cancelWorker();const w=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});activeWorker=w;return new Promise((resolve,reject)=>{const id=++request;previewReject=reject;w.onmessage=({data})=>{w.terminate();if(activeWorker===w){activeWorker=null;previewReject=null;}data.error?reject(Error(data.error)):resolve(data)};w.onerror=e=>{w.terminate();if(activeWorker===w){activeWorker=null;previewReject=null;}reject(Error(e.message||'Worker failed'))};w.onmessageerror=()=>{w.terminate();if(activeWorker===w){activeWorker=null;previewReject=null;}reject(Error('Worker response could not be decoded.'))};try{w.postMessage({...q,id})}catch(e){w.terminate();if(activeWorker===w){activeWorker=null;previewReject=null;}reject(e)}})}
-function cancelWorker(){if(activeWorker){activeWorker.terminate();activeWorker=null;const reject=previewReject;previewReject=null;reject?.(new Error('cancelled'))}}
-function cancelPreview(){clearTimeout(previewTimer);previewTimer=null;previewRevision++;previewing=false;cancelWorker()}
-function enterBase(){if(busy)return;panel='overview';ops.preview=null;ops.status='';map.cancelGesture();gizmoDrag=null;selectedNode=null;cancelPreview();previewCache=null;playing=false;plan=coast=null;otherPlans=[];map.clear();disposeView();game.scene='base';show('base',true);show('flight',false);renderBase();save()}
+let game=vault.boot(),panel='overview',designIndex=0,draft={...game.designs[0]},plan=null,coast=null,otherPlans=[],cursor=0,playing=false,busy=false,dirty=true,request=0,shipView=null,viewToken=0,lastFrame=0,previewTimer=null,previewRevision=0,previewCache=null,selectedNode=null,gizmoDrag=null,incoming=null,liveEdit=null,lastGizmoChange=null;
+const current=()=>game.fleet.find(f=>f.id===game.active),autoHorizon=()=>$('autoHorizon').checked,duration=()=>autoHorizon()?(previewCache?.seconds||+$('escapeHorizon').value):+$('horizon').value,show=(id,on)=>$(id).classList.toggle('hidden',!on),message=x=>{if($('predictionStatus').textContent!==x){$('notice').textContent=x;$('predictionStatus').textContent=x}},save=()=>{try{vault.save(game);$('save').title='Saved locally';if($('save').classList.contains('danger'))$('save').textContent='Save';$('save').classList.remove('danger');return true}catch(e){$('save').title=e.message;$('save').classList.add('danger');$('save').textContent='Save failed';$('menuStatus').textContent=e.message;return false}},top=()=>{$('topStats').innerHTML=['<span>MODE<b>'+esc(game.mode.toUpperCase())+'</b></span>','<span>CREDITS<b>'+ (game.mode==='creative'?'∞':fmt(game.money))+'</b></span>','<span>RESEARCH<b>'+fmt(game.science)+'</b></span>','<span>FLEET<b>'+game.fleet.length+'</b></span>'].join('');$('offerCount').textContent=game.contracts.filter(c=>c.state==='offered').length+' available'};
+function workerChannel(){
+ let pending=null;
+ function cancel(){pending?.(Error('cancelled'))}
+ function run(q){
+  cancel();
+  return new Promise((resolve,reject)=>{
+   const w=new Worker(new URL('./worker.mjs',import.meta.url),{type:'module'});
+   const finish=(error,data)=>{w.terminate();if(pending===finish)pending=null;error?reject(error):resolve(data)};
+   pending=finish;
+   w.onmessage=({data})=>finish(data.error?Error(data.error):null,data);
+   w.onerror=e=>finish(Error(e.message||'Worker failed'));
+   w.onmessageerror=()=>finish(Error('Worker response could not be decoded.'));
+   try{w.postMessage({...q,id:++request})}catch(e){finish(e)}
+  });
+ }
+ return {run,cancel};
+}
+const forecastWorker=workerChannel(),incomingWorker=workerChannel(),work=forecastWorker.run;
+function cancelPreview(){clearTimeout(previewTimer);previewTimer=null;previewRevision++;forecastWorker.cancel()}
+function clearEdit(){incomingWorker.cancel();incoming=null;liveEdit=null}
+function showHorizonMode(){show('escapeWindowLabel',autoHorizon());show('fixedWindowLabel',!autoHorizon())}
+function storeHorizons(){
+ Object.assign(game.settings,{autoHorizon:autoHorizon(),escapeHorizon:+$('escapeHorizon').value,fixedHorizon:+$('horizon').value});
+}
+function restoreHorizons(){
+ const settings=game.settings,el=$('horizon');
+ $('autoHorizon').checked=settings.autoHorizon!==false;
+ $('escapeHorizon').value=String(settings.escapeHorizon);
+ if(!$('escapeHorizon').value)$('escapeHorizon').value='7200';
+ for(const option of [...el.options])if(option.dataset.extended)option.remove();
+ const fixed=settings.fixedHorizon;
+ if(Number.isFinite(fixed)&&fixed>2592000)addExtendedHorizon(fixed);
+ el.value=String(fixed);if(!el.value)el.value='7200';
+ showHorizonMode();
+}
+function addExtendedHorizon(seconds){
+ const option=new Option('Extended · '+fmt(seconds/3600,1)+' h',String(seconds));
+ option.dataset.extended='true';$('horizon').add(option);
+}
+function enterBase(){if(busy)return;panel='overview';ops.preview=null;ops.status='';map.cancelGesture();gizmoDrag=null;selectedNode=null;cancelPreview();clearEdit();previewCache=null;playing=false;plan=coast=null;otherPlans=[];map.clear();disposeView();game.scene='base';show('base',true);show('flight',false);renderBase();save()}
 function action(fn){if(busy)return;try{fn();top();save()}catch(e){alert(e.message)}}
 let contractFilter='open',engineeringUI=null,atlasBody='Moon',surfaceTime=7200;
 const ops={query:'',filter:'all',window:3600,status:'',preview:null};
@@ -54,33 +91,172 @@ async function forecastOps(seconds){if(busy)return;cancelPreview();ops.preview=n
 function executeOps(){if(busy||!ops.preview)return;const p=ops.preview;if(p.fingerprint!==JSON.stringify(game)){ops.preview=null;ops.status='Game changed. Recalculate the forecast.';renderOps();return}const losses=p.outcomes.filter(x=>x.status==='destroyed');if(losses.length&&!confirm('Predicted spacecraft loss: '+losses.map(x=>x.name).join(', ')+'. Execute anyway?'))return;try{const result=O.commit(game,p.result,p.target);G.note(result.game,'Mission control advanced fleet to '+new Date(p.target*1000).toISOString());game=result.game;previewCache=null;ops.preview=null;ops.status=save()?'Fleet execution complete.':'Fleet advanced in memory, but saving failed. Export a backup.';top()}catch(e){ops.status=e.message}renderOps()}
 $('operationsHost').addEventListener('change',e=>{if(busy)return;const x=e.target;if(x.id==='opsQuery')ops.query=x.value;if(x.id==='opsFilter')ops.filter=x.value;if(x.id==='opsWindow')ops.window=+x.value;renderOps()});
 $('operationsHost').addEventListener('click',e=>{if(busy)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.opsVessel){game.active=d.opsVessel;ops.preview=null;enterFlight();return}if(d.opsTime){forecastOps(+d.opsTime-game.time);return}switch(d.opsAction){case 'surface':selectPanel('fleet');break;case 'forecast':forecastOps(ops.window);break;case 'next':{const next=O.next(game);if(next)forecastOps(next.t-game.time);break}case 'commit':executeOps();break;case 'discard':ops.preview=null;ops.status='Forecast discarded.';renderOps();break}});
-const map=createMap($('map'),t=>addNode(t),angle=>{$('mapTilt').value=angle},{select:i=>selectNode(i),begin:beginGizmo,adjust:adjustGizmo,end:endGizmo});
-function enterFlight(){map.cancelGesture();lastGizmoChange=null;selectedNode=null;gizmoDrag=null;cancelPreview();previewCache=null;const f=current();if(!f||f.state.status!=='flight')return;disposeView();game.scene='flight';show('base',false);show('flight',true);$('vessel').innerHTML=game.fleet.filter(x=>x.state.status==='flight').map(x=>'<option value="'+esc(x.id)+'" '+(x.id===f.id?'selected':'')+'>'+esc(x.name)+'</option>').join('');const near=P.nearest(f.state.p,f.state.t);$('reference').innerHTML=options(P.bodies.map(b=>b.name),near.name);map.reset(near.name);$('landingTarget').innerHTML='<option value="">No target</option>'+S.sites.map(s=>'<option value="'+s.id+'" '+(f.landingTarget===s.id?'selected':'')+'>'+esc(s.body+' / '+s.name)+'</option>').join('');plan=coast=null;otherPlans=[];cursor=0;dirty=true;renderNodes();draw();save();if(near.altitude<110000)toggleView(true);calculate()}
+const map=createMap($('map'),t=>addNode(t),angle=>{$('mapTilt').value=angle},{select:i=>selectNode(i),begin:beginGizmo,beginTime:i=>beginGizmo(i,'time'),retime:retimeGizmo,adjust:adjustGizmo,end:endGizmo});
+function enterFlight(){map.cancelGesture();lastGizmoChange=null;selectedNode=null;gizmoDrag=null;cancelPreview();clearEdit();previewCache=null;restoreHorizons();const f=current();if(!f||f.state.status!=='flight')return;disposeView();game.scene='flight';show('base',false);show('flight',true);$('vessel').innerHTML=game.fleet.filter(x=>x.state.status==='flight').map(x=>'<option value="'+esc(x.id)+'" '+(x.id===f.id?'selected':'')+'>'+esc(x.name)+'</option>').join('');const near=P.nearest(f.state.p,f.state.t);$('reference').innerHTML=options(P.bodies.map(b=>b.name),near.name);map.reset(near.name);$('landingTarget').innerHTML='<option value="">No target</option>'+S.sites.map(s=>'<option value="'+s.id+'" '+(f.landingTarget===s.id?'selected':'')+'>'+esc(s.body+' / '+s.name)+'</option>').join('');plan=coast=null;otherPlans=[];cursor=0;dirty=true;renderNodes();draw();save();if(near.altitude<110000)toggleView(true);calculate()}
 function renderNodes(){const f=current();if(!f)return;$('nodes').innerHTML=f.nodes.map((n,i)=>'<div class="node '+(n===selectedNode?'selected-node':'')+'"><div class="node-head"><button data-select="'+i+'" aria-pressed="'+(n===selectedNode)+'">M'+(i+1)+' / '+esc(n.kind||'burn')+'</button><button data-remove="'+i+'" aria-label="Remove manoeuvre">×</button></div>'+[['start','Start + s',Math.max(0,n.start-f.state.t)],['duration','Duration s',n.duration],['throttle','Throttle 0–1',n.throttle],['pitch','Pitch °',n.pitch],['yaw','Yaw / normal °',n.yaw]].map(([k,l,v])=>'<div class="field">'+l+'<input data-i="'+i+'" data-k="'+k+'" type="number" step="'+(k==='throttle'?'.05':'1')+'" value="'+v+'"></div>').join('')+'<div class="field">Action<select data-i="'+i+'" data-k="kind">'+options(['burn','gear','chute','stage'],n.kind||'burn')+'</select></div><div class="field">Frame<select data-i="'+i+'" data-k="frame">'+options(['local','prograde','retrograde','inertial','orbital'],n.frame)+'</select></div><div class="field">Body<select data-i="'+i+'" data-k="ref">'+options(P.bodies.map(b=>b.name),n.ref)+'</select></div></div>').join('')}
-function selectNode(i){if(busy||gizmoDrag)return;selectedNode=current()?.nodes[i]||null;if(lastGizmoChange?.node!==selectedNode)lastGizmoChange=null;renderNodes();draw()}
-function gizmoState(){if(gizmoDrag)return gizmoDrag;const f=current(),n=selectedNode;if(!f||!n||!f.nodes.includes(n)||!plan||n.start<plan.points[0].t||n.start>plan.end||n.kind&&n.kind!=='burn')return null;return {f,n,s:P.sample(plan,n.start),d:G.vesselSpecs(game,f)}}
-function beginGizmo(i,key,sign){if(busy||gizmoDrag||current()?.nodes[i]!==selectedNode)return false;const q=gizmoState();if(!q)return false;const budget=A.capability(q.s,q.d,q.n);if(budget.totalMax<=0)return false;cancelPreview();playing=false;$('play').textContent='▶ Preview';gizmoDrag={...q,key,sign,values:A.components(q.s,q.d,q.n),rate:Math.max(.05,Math.min(20,Math.max(budget.max,budget.totalMax*.12)/120)),baseline:{duration:q.n.duration,throttle:q.n.throttle},following:A.following(q.f.nodes,q.n),changed:false,limited:false};$('apply').disabled=true;$('play').disabled=true;return true}
-function scheduleGizmo(delay=90){if(previewing||previewTimer!==null)return;previewTimer=setTimeout(()=>{previewTimer=null;calculate()},delay)}
-function extendHorizon(required){if(autoHorizon()||required<=duration())return;const el=$('horizon'),wanted=required+600;let option=[...el.options].find(o=>+o.value>=wanted);if(!option){const seconds=Math.ceil(wanted/3600)*3600;option=new Option('Auto · '+fmt(seconds/3600,1)+' h',String(seconds));el.add(option)}el.value=option.value}
+function selectNode(i){
+ if(busy||gizmoDrag)return;
+ const node=current()?.nodes[i]||null;
+ if(selectedNode!==node){clearEdit();lastGizmoChange=null;selectedNode=node;prepareIncoming()}
+ renderNodes();draw();
+}
+function gizmoState(){
+ if(gizmoDrag)return gizmoDrag;
+ const f=current(),n=selectedNode;
+ if(!f||!n||!f.nodes.includes(n)||n.kind&&n.kind!=='burn')return null;
+ if(liveEdit?.node===n)return {f,n,s:liveEdit.state,d:G.vesselSpecs(game,f)};
+ if(!plan||n.start<plan.points[0].t||n.start>plan.end)return null;
+ return {f,n,s:P.sample(plan,n.start),d:G.vesselSpecs(game,f)};
+}
+function track(points){return {points,end:points.at(-1)?.t}}
+function prepareIncoming(){
+ incomingWorker.cancel();incoming=null;
+ const q=gizmoState();
+ if(dirty||!q||!coast)return;
+ const {f,n,s,d}=q,ordered=[...f.nodes].sort((a,b)=>a.start-b.start),i=ordered.indexOf(n);
+ const previous=ordered[i-1],next=ordered[i+1],from=previous?previous.start+previous.duration:f.state.t;
+ const to=Math.min(next?next.start-n.duration:Infinity,Math.max(n.start,f.state.t+duration()-(autoHorizon()?0:n.duration)));
+ const entry={node:n,previous:!!previous,prefix:previous?trackSection(plan,f.state.t,from):[],
+  track:track(trackSection(previous?plan:coast,from,previous?n.start:to)),anchor:s,to,ready:true};
+ incoming=entry;
+ if(!previous||to<=n.start||s.status!=='flight')return;
+ // Earlier burns already determine the path up to this node. Only its unburned
+ // continuation is missing. Prepare that once, independently of other forecasts.
+ entry.ready=false;
+ incomingWorker.run({kind:'coast',state:s,design:d,seconds:to-n.start}).then(({plan:tail})=>{
+  if(incoming!==entry)return;
+  entry.track=track(entry.track.points.concat(tail.points.slice(1)));entry.ready=true;
+  if(!gizmoDrag)map.update({incoming:entry.track,hasPrevious:entry.previous});
+ }).catch(()=>{/* The bounded on-grab calculation can also supply this continuation. */});
+}
+function beginGizmo(i,key,sign){
+ if(busy||gizmoDrag||current()?.nodes[i]!==selectedNode||dirty&&liveEdit?.node!==selectedNode)return false;
+ const q=gizmoState();if(!q)return false;
+ const timing=key==='time',budget=A.capability(q.s,q.d,q.n);
+ if(timing?incoming?.node!==q.n:budget.totalMax<=0)return false;
+ let rail=incoming?.track;
+ if(timing&&!incoming.ready){
+  // Selection and grabbing can happen in the same frame. Freeze this gesture's
+  // guide, even if the longer background continuation finishes during the drag.
+  try{
+   const tail=dragPreview({state:incoming.anchor,design:q.d,nodes:[],auto:false,seconds:incoming.to-incoming.anchor.t});
+   rail=track(rail.points.concat(tail.points.slice(1)));
+  }catch{/* The measured incoming prefix is still available. */}
+ }
+ if(timing&&!rail.points.length)return false;
+ cancelPreview();playing=false;$('play').textContent='▶ Preview';
+ gizmoDrag={...q,key,sign,rail,values:A.components(q.s,q.d,q.n),
+  rate:Math.max(.05,Math.min(20,Math.max(budget.max,budget.totalMax*.12)/120)),
+  baseline:{duration:q.n.duration,throttle:q.n.throttle},following:A.following(q.f.nodes,q.n),
+  changed:false,pending:false,limited:false};
+ $('apply').disabled=true;$('play').disabled=true;$('scrub').disabled=true;
+ if(timing)map.update({incoming:rail,movingTime:true});
+ return true;
+}
+function extendHorizon(required){
+ if(autoHorizon()||required<=duration())return;
+ const el=$('horizon'),wanted=required+600,option=[...el.options].find(o=>+o.value>=wanted);
+ if(option){el.value=option.value;return}
+ const seconds=Math.ceil(wanted/3600)*3600;addExtendedHorizon(seconds);el.value=String(seconds);
+}
+function retimeGizmo(t){
+ const g=gizmoDrag;if(g?.key!=='time'||!Number.isFinite(t))return;
+ const next=g.following[0],last=next?Math.min(g.rail.end,next.start-g.n.duration):g.rail.end;
+ const start=P.clamp(t,g.rail.points[0].t,last);
+ if(Math.abs(start-g.n.start)<1e-5)return;
+ g.n.start=start;g.s=P.sample(g.rail,start);
+ g.changed=true;g.pending=true;dirty=true;
+}
 function adjustGizmo(pixels){
  const g=gizmoDrag;if(!g||busy||!Number.isFinite(pixels)||Math.abs(pixels)<1e-6)return;
- const {node:next,values,limited}=A.adjust(g.s,g.d,g.n,g.values,g.key,g.sign*pixels*g.rate,g.baseline);g.values=values;
- const changed=['duration','throttle','pitch','yaw'].some(k=>Math.abs(next[k]-g.n[k])>1e-9)||next.frame!==g.n.frame;const wasLimited=g.limited;g.limited=limited;if(!changed){if(wasLimited!==limited){draw();if(limited&&!dirty)message('Active-stage fuel limit reached.')}return}
- Object.assign(g.n,next);g.changed=true;editSerial++;dirty=true;
- const oldHorizon=duration(),shifts=A.schedule(g.n,g.following);let required=g.n.start+g.n.duration-g.f.state.t;for(const x of shifts){x.node.start=x.start;if(g.following.find(y=>y.node===x.node).start-g.f.state.t<=oldHorizon)required=Math.max(required,x.start+x.node.duration-g.f.state.t)}
- extendHorizon(required);const i=g.f.nodes.indexOf(g.n);
- for(const k of ['frame','throttle','pitch','yaw','duration']){const el=$('nodes').querySelector('[data-i="'+i+'"][data-k="'+k+'"]');if(el)el.value=k==='frame'?g.n[k]:String(+g.n[k].toFixed(6))}
- for(const {node,start} of shifts){const el=$('nodes').querySelector('[data-i="'+g.f.nodes.indexOf(node)+'"][data-k="start"]');if(el)el.value=String(+(start-g.f.state.t).toFixed(6))}
- message(limited?'Active-stage fuel limit reached / updating trajectory…':'Live manoeuvre / auto throttle & duration…');draw();scheduleGizmo()
+ const {node:next,values,limited}=A.adjust(g.s,g.d,g.n,g.values,g.key,g.sign*pixels*g.rate,g.baseline);
+ g.values=values;
+ const changed=['duration','throttle','pitch','yaw'].some(k=>Math.abs(next[k]-g.n[k])>1e-9)||next.frame!==g.n.frame;
+ if(!changed){
+  if(g.limited!==limited){g.limited=limited;renderGizmoInfo()}
+  return;
+ }
+ Object.assign(g.n,next);g.limited=limited;g.changed=true;g.pending=true;dirty=true;
 }
-function endGizmo(){const g=gizmoDrag;if(!g)return;gizmoDrag=null;if(g.changed){lastGizmoChange={node:g.n,delayed:A.schedule(g.n,g.following).filter(x=>x.delay>1e-5).length,limited:g.limited};save();if(dirty)scheduleGizmo(0)}else if(dirty)scheduleGizmo(0);draw()}
-function renderGizmoInfo(){const q=gizmoState(),el=$('gizmoInfo');if(!q){el.innerHTML='<small>Select a burn node on the map or in the list to edit its vector.</small>';return}const {s,d,n,f}=q,v=A.components(s,d,n),cap=A.capability(s,d,n),used=Math.min(cap.available,cap.flow*n.duration*n.throttle),delayed=gizmoDrag?A.schedule(n,gizmoDrag.following).filter(x=>x.delay>1e-5).length:lastGizmoChange?.node===n?lastGizmoChange.delayed:0;el.innerHTML='<div class="gizmo-title">M'+(f.nodes.indexOf(n)+1)+' · ESTIMATED Δv '+fmt(A.magnitude(s,d,n),1)+' m/s</div>'+[['prograde','Prograde / retrograde'],['radial','Radial out / in'],['normal','Normal / anti-normal']].map(([k,l])=>'<div class="gizmo-row '+k+'"><span>'+l+'</span><b>'+(v[k]>=0?'+':'')+fmt(v[k],1)+' m/s</b></div>').join('')+'<small>Burn '+fmt(n.duration,1)+' s · '+fmt(n.throttle*100,1)+'% thrust · '+esc(n.ref)+' frame</small><small>Fuel '+fmt(used,1)+' / '+fmt(cap.available,1)+' kg · stage Δv limit '+fmt(cap.totalMax,1)+' m/s</small>'+(delayed?'<small class="orange">'+delayed+' later manoeuvre(s) delayed to avoid overlap.</small>':'')+((gizmoDrag?.limited||(!gizmoDrag&&lastGizmoChange?.node===n&&lastGizmoChange.limited))?'<small class="orange">Active-stage fuel limit reached. Review remaining fuel for later burns.</small>':'')+'<small>Drag and hold either sign to change Δv through zero. Duration and throttle adapt. Shift = fine adjustment.</small>'}
-function invalidate(){lastGizmoChange=null;editSerial++;cancelPreview();dirty=true;playing=false;$('play').textContent='▶ Preview';message('Editing plan — automatic prediction pending…');draw();save();previewTimer=setTimeout(()=>calculate(),350)}
+function updateNodeField(f,node,key,value){
+ const input=$('nodes').querySelector('[data-i="'+f.nodes.indexOf(node)+'"][data-k="'+key+'"]');
+ if(input)input.value=typeof value==='number'?String(+value.toFixed(6)):value;
+}
+// At most one bounded prediction and map paint per animation frame, even when
+// the browser delivers many moves. Telemetry and fleet forecasts stay off this path.
+function flushGizmo(){
+ const g=gizmoDrag;if(!g?.pending)return;
+ g.pending=false;
+ if(g.key==='time')updateNodeField(g.f,g.n,'start',g.n.start-g.f.state.t);
+ else{
+  const oldHorizon=duration();let required=g.n.start+g.n.duration-g.f.state.t;
+  for(const [i,shift] of A.schedule(g.n,g.following).entries()){
+   if(g.following[i].start-g.f.state.t<=oldHorizon)required=Math.max(required,shift.start+shift.node.duration-g.f.state.t);
+   if(shift.node.start===shift.start)continue;
+   shift.node.start=shift.start;updateNodeField(g.f,shift.node,'start',shift.start-g.f.state.t);
+  }
+  extendHorizon(required);
+  for(const key of ['frame','throttle','pitch','yaw','duration'])updateNodeField(g.f,g.n,key,g.n[key]);
+ }
+ const nodes=[g.n,...g.following.map(x=>x.node)],seconds=Math.max(0,g.f.state.t+duration()-g.s.t);
+ let path,status;
+ try{
+  path=dragPreview({state:g.s,design:g.d,nodes,seconds,auto:autoHorizon(),escapeSeconds:+$('escapeHorizon').value});
+  status=g.limited?'Live estimate · active-stage fuel limit reached':path.limited?'Partial live estimate · release for full prediction':'Live estimate · release for full prediction';
+ }catch{
+  path={points:[g.s]};status='Release to calculate this trajectory with the full solver.';
+ }
+ const first=!liveEdit;
+ liveEdit={node:g.n,state:g.s,path,prefix:incoming?.prefix||[]};
+ message(status);
+ if(first)draw();
+ else{renderGizmoInfo();map.update({live:liveEdit,incoming:g.rail,stale:true})}
+}
+function endGizmo(){
+ const g=gizmoDrag;if(!g)return;
+ flushGizmo();gizmoDrag=null;
+ if(g.changed){
+  lastGizmoChange={node:g.n,delayed:g.key==='time'?0:A.schedule(g.n,g.following).filter(x=>x.delay>1e-5).length,limited:g.limited};
+  storeHorizons();save();
+ }
+ if(dirty)calculate();else draw();
+}
+function renderGizmoInfo(){const q=gizmoState(),el=$('gizmoInfo');if(!q){el.innerHTML='<small>Select a burn node on the map or in the list to edit its vector.</small>';return}const {s,d,n,f}=q,v=A.components(s,d,n),cap=A.capability(s,d,n),used=Math.min(cap.available,cap.flow*n.duration*n.throttle),delayed=gizmoDrag?A.schedule(n,gizmoDrag.following).filter(x=>x.delay>1e-5).length:lastGizmoChange?.node===n?lastGizmoChange.delayed:0;el.innerHTML='<div class="gizmo-title">M'+(f.nodes.indexOf(n)+1)+' · ESTIMATED Δv '+fmt(A.magnitude(s,d,n),1)+' m/s</div>'+[['prograde','Prograde / retrograde'],['radial','Radial out / in'],['normal','Normal / anti-normal']].map(([k,l])=>'<div class="gizmo-row '+k+'"><span>'+l+'</span><b>'+(v[k]>=0?'+':'')+fmt(v[k],1)+' m/s</b></div>').join('')+'<small>Burn '+fmt(n.duration,1)+' s · '+fmt(n.throttle*100,1)+'% thrust · '+esc(n.ref)+' frame</small><small>Fuel '+fmt(used,1)+' / '+fmt(cap.available,1)+' kg · stage Δv limit '+fmt(cap.totalMax,1)+' m/s</small>'+(delayed?'<small class="orange">'+delayed+' later manoeuvre(s) delayed to avoid overlap.</small>':'')+((gizmoDrag?.limited||(!gizmoDrag&&lastGizmoChange?.node===n&&lastGizmoChange.limited))?'<small class="orange">Active-stage fuel limit reached. Review remaining fuel for later burns.</small>':'')+'<small>Drag the diamond along the incoming path to move the burn. Drag and hold a colored handle to change Δv. Shift gives fine control.</small>'}
+function invalidate(){lastGizmoChange=null;cancelPreview();clearEdit();dirty=true;playing=false;$('play').textContent='▶ Preview';message('Editing plan — automatic prediction pending…');draw();save();previewTimer=setTimeout(()=>calculate(),350)}
 function addNode(t){if(busy||gizmoDrag)return;const f=current();if(!f)return;if(f.nodes.length>=200){message('Manoeuvre limit reached (200). Remove an unused node first.');return}let start=Math.max(f.state.t,Math.round(t??(f.state.t+cursor)));for(const n of [...f.nodes].sort((a,b)=>a.start-b.start)){if(n.start<=start+1e-6&&n.start+n.duration>start)start=n.start+n.duration}const next=f.nodes.filter(n=>n.start>start).sort((a,b)=>a.start-b.start)[0];const available=Math.min(autoHorizon()?Infinity:f.state.t+duration()-start,next?next.start-start:Infinity);if(available<1){message('No free time at this point; choose another position or extend the horizon.');return}selectedNode={kind:'burn',start,duration:Math.min(20,available),throttle:.5,pitch:90,yaw:0,ref:$('reference').value,frame:'prograde'};f.nodes.push(selectedNode);f.nodes.sort((a,b)=>a.start-b.start);renderNodes();invalidate()}
 $('nodes').onclick=e=>{if(busy||gizmoDrag)return;const {remove,select}=e.target.dataset;if(select!==undefined){selectNode(+select);return}if(remove!==undefined){const f=current();if(f.nodes[+remove]===selectedNode)selectedNode=null;f.nodes.splice(+remove,1);renderNodes();invalidate()}};function editNode(e){if(busy||gizmoDrag)return;const {i,k}=e.target.dataset;if(k===undefined)return;const f=current(),n=f.nodes[+i];if(!n)return;selectedNode=n;for(const el of $('nodes').querySelectorAll('.node')){const active=el.contains(e.target);el.classList.toggle('selected-node',active);el.querySelector('[data-select]')?.setAttribute('aria-pressed',String(active))}if(e.target.type==='number'&&(!e.target.value||!Number.isFinite(+e.target.value))){cancelPreview();dirty=true;playing=false;$('play').textContent='▶ Preview';message('Enter a valid number to resume live prediction.');draw();return}const next={...n,[k]:e.target.type==='number'?+e.target.value:e.target.value};if(k==='start')next.start+=f.state.t;if(k==='kind'&&next.kind!=='burn'){next.throttle=0;next.duration=1}try{const nodes=f.nodes.map(x=>x===n?next:x);P.validate(nodes,f.state.t,Math.max(f.state.t,...nodes.map(x=>x.start+x.duration)))}catch(err){renderNodes();message(err.message);return}Object.assign(n,next);if(k==='kind'||k==='start'){f.nodes.sort((a,b)=>a.start-b.start);renderNodes()}invalidate()}
 $('nodes').onchange=e=>{if(e.target.tagName==='SELECT'||e.target.type==='number'){if(e.target.type==='number'&&(!e.target.value||!Number.isFinite(+e.target.value))){renderNodes();message('Invalid number; previous manoeuvre retained.');return}editNode(e)}};
-function setBusy(b){busy=b;for(const id of ['back','vessel','horizon','predict','addNode','apply','menu','play','fleetPaths'])$(id).disabled=b;$('nodes').querySelectorAll('input,button,select').forEach(x=>x.disabled=b);$('apply').disabled=b||dirty||!cursor}
-async function calculate(){if(busy||!current()||game.scene!=='flight')return;if([...$('nodes').querySelectorAll('input[type=number]')].some(x=>!x.value||!Number.isFinite(+x.value))){message('Enter valid numbers before predicting.');return}cancelPreview();const revision=previewRevision,serial=editSerial,f=current(),oldCursor=cursor;playing=false;$('play').textContent='▶ Preview';dirty=true;previewing=true;message('Live prediction / calculating…');draw();try{const seconds=duration(),previewVessels=O.previewFleet(game,f,$('fleetPaths').checked?12:0),otherCount=game.fleet.filter(v=>v.id!==f.id&&O.flying(v)).length;const out=await work({kind:'predict',state:f.state,design:G.vesselSpecs(game,f),nodes:f.nodes,seconds,auto:autoHorizon(),cachedSeconds:previewCache?.seconds,others:previewVessels.map(v=>({id:v.id,state:v.state,design:G.vesselSpecs(game,v),nodes:v.nodes}))});if(revision!==previewRevision||current()!==f||game.scene!=='flight')return;plan=out.plan;if(!out.reuse)previewCache={seconds:out.seconds,coast:out.coast,others:out.others||[]};coast=previewCache.coast;otherPlans=previewCache.others;$('fleetPreviewStatus').textContent=otherPlans.filter(q=>q.plan&&!q.plan.limited).length+' / '+otherCount+' other flight paths fully predicted (execution always includes the fleet).';dirty=serial!==editSerial;cursor=Math.min(oldCursor,Math.max(0,plan.end-f.state.t));$('scrub').max=Math.max(.001,plan.end-f.state.t);message(dirty?'Live manoeuvre / updating trajectory…':plan.limited?'Prediction reached integration budget. Shorten horizon.':plan.points.at(-1).status==='destroyed'?'WARNING / predicted '+(plan.points.at(-1).failure==='thermal'?'thermal failure near ':'collision at ')+plan.points.at(-1).body:'Live prediction ready / '+fmt((plan.end-f.state.t)/3600,2)+' h · '+fmt(plan.steps)+' integration evaluations · '+fmt(plan.rejected||0)+' refinements');draw()}catch(e){if(revision!==previewRevision)return;dirty=true;message(e.message);draw()}finally{if(revision===previewRevision){previewing=false;if(serial!==editSerial)scheduleGizmo(gizmoDrag?90:0)}}}
+function setBusy(b){busy=b;for(const id of ['back','vessel','autoHorizon','escapeHorizon','horizon','predict','addNode','apply','menu','play','fleetPaths'])$(id).disabled=b;$('nodes').querySelectorAll('input,button,select').forEach(x=>x.disabled=b);$('apply').disabled=b||dirty||!cursor}
+async function calculate(){
+ const f=current();
+ if(busy||gizmoDrag||!f||game.scene!=='flight')return;
+ if([...$('nodes').querySelectorAll('input[type=number]')].some(x=>!x.value||!Number.isFinite(+x.value))){
+  message('Enter valid numbers before predicting.');return;
+ }
+ cancelPreview();
+ const revision=previewRevision,oldCursor=cursor;
+ playing=false;$('play').textContent='▶ Preview';dirty=true;
+ message(liveEdit?'Refining manoeuvre prediction…':'Live prediction / calculating…');draw();
+ try{
+  const vessels=O.previewFleet(game,f,$('fleetPaths').checked?12:0);
+  const out=await work({kind:'predict',state:f.state,design:G.vesselSpecs(game,f),nodes:f.nodes,
+   seconds:duration(),auto:autoHorizon(),escapeSeconds:+$('escapeHorizon').value,cachedSeconds:previewCache?.seconds,
+   others:vessels.map(v=>({id:v.id,state:v.state,design:G.vesselSpecs(game,v),nodes:v.nodes}))});
+  if(revision!==previewRevision||current()!==f||game.scene!=='flight')return;
+  plan=out.plan;
+  if(!out.reuse)previewCache={seconds:out.seconds,coast:out.coast,others:out.others||[]};
+  coast=previewCache.coast;otherPlans=previewCache.others;
+  const otherCount=game.fleet.filter(v=>v.id!==f.id&&O.flying(v)).length;
+  $('fleetPreviewStatus').textContent=otherPlans.filter(q=>q.plan&&!q.plan.limited).length+' / '+otherCount+' other flight paths fully predicted (execution always includes the fleet).';
+  dirty=false;liveEdit=null;prepareIncoming();
+  const elapsed=Math.max(0,plan.end-f.state.t),last=plan.points.at(-1);
+  cursor=Math.min(oldCursor,elapsed);$('scrub').max=Math.max(.001,elapsed);
+  if(plan.limited)message('Prediction reached integration budget. Shorten horizon.');
+  else if(last.status==='destroyed')message('WARNING / predicted '+(last.failure==='thermal'?'thermal failure near ':'collision at ')+last.body);
+  else message('Live prediction ready / '+fmt(elapsed/3600,2)+' h · '+fmt(plan.steps)+' integration evaluations · '+fmt(plan.rejected||0)+' refinements');
+  draw();
+ }catch(e){if(revision===previewRevision){dirty=true;message(e.message);draw()}}
+}
 function coord(s){return fmt(Math.abs(s.lat),2)+'°'+(s.lat<0?'S':'N')+' / '+fmt(Math.abs(s.lon),2)+'°'+(s.lon<0?'W':'E')}
 function atlasMap(body,sites){const env=S.environment(body),x=lon=>180+lon,y=lat=>90-lat,markers=sites.map((s,i)=>'<g><circle cx="'+x(s.lon)+'" cy="'+y(s.lat)+'" r="4" fill="'+(I.get(game,s.id)?'#a6e58a':'#62e5db')+'" stroke="#15212b"/><text x="'+Math.max(9,Math.min(349,x(s.lon)))+'" y="'+Math.max(12,Math.min(175,y(s.lat)-7))+'" text-anchor="middle" font-size="10" fill="#fff">'+(i+1)+'</text></g>').join(''),vessels=game.fleet.filter(f=>!f.recovered&&f.state.status==='landed'&&f.state.body===body).map(f=>{const p=P.coordinates(body,f.state.p,f.state.t);return '<rect x="'+(x(p.lon)-2)+'" y="'+(y(p.lat)-2)+'" width="4" height="4" fill="#ffb75e"><title>'+esc(f.name)+'</title></rect>'}).join('');return '<svg class="atlas-map" viewBox="0 0 360 180" role="img" aria-label="Schematic latitude longitude map"><rect width="360" height="180" fill="'+env.ground+'"/>'+Array.from({length:11},(_,i)=>'<path d="M'+(30+i*30)+' 0 V180" stroke="#d8e5eb" opacity=".22"/>').join('')+Array.from({length:5},(_,i)=>'<path d="M0 '+(30+i*30)+' H360" stroke="#d8e5eb" opacity=".22"/>').join('')+'<path d="M0 90 H360 M180 0 V180" stroke="#fff" opacity=".5" stroke-dasharray="3 3"/>'+markers+vessels+'</svg><small>Schematic coordinates, not a terrain map. Cyan = reference sites; green = established depots; amber = landed vessels.</small>'}
 function surfaceCard(f){const loc=S.location(P,f.state);if(!loc)return '';return '<div class="surface-summary">'+metric('Location',coord(loc))+(loc.near?metric('Nearest site',loc.near.site.name+' · '+fmt(loc.near.distance/1000,1)+' km'):'')+metric('Environment',S.environment(loc.body).kind)+'</div>'}
@@ -89,7 +265,7 @@ $('landingTarget').onchange=()=>{const f=current();if(!f)return;if(busy||gizmoDr
 function relayRoute(f,s){const relays=game.fleet.filter(v=>v.id!==f.id&&v.relay&&!v.recovered).map(v=>{let state=v.state;const prediction=otherPlans.find(q=>q.id===v.id)?.plan;if(prediction&&s.t<=prediction.end)state=P.sample(prediction,s.t);return {id:v.id,name:v.name,state,range:G.specs(v.design).range,relay:true}});return N.route(s,G.specs(f.design),relays,s.t,G.groundRangeMultiplier(game))}
 function renderEntrySummary(){const el=$('entrySummary'),end=plan&&!dirty?plan.points.at(-1):null;if(!end){el.textContent='Waiting for current prediction.';return}const fraction=(end.heatDose||0)/P.heatLimit;el.innerHTML=metric('Peak heating',fmt((end.peakHeat||0)/1000,1)+' kW/m²')+metric('Peak dynamic pressure',fmt((end.peakQ||0)/1000,1)+' kPa')+metric('Final heat budget',fmt(fraction*100,1)+'%')+(end.status==='destroyed'?'<p class="danger">'+(end.failure==='thermal'?'Predicted thermal loss':'Predicted destructive impact')+'</p>':fraction>.8?'<p class="orange">Heat protection nearly exhausted.</p>':'');}
 function draw(){const f=current();if(!f)return;const d=G.vesselSpecs(game,f),s=plan&&!dirty?P.sample(plan,f.state.t+cursor):f.state,air=P.aero(s,P.stageSpec(d,s)),near=P.nearest(s.p,s.t),o=P.orbit(s,near.name),power=P.power(s,d),route=relayRoute(f,s),comm=!!route,burning=f.nodes.some(n=>(!n.kind||n.kind==='burn')&&s.t>=n.start&&s.t<n.start+n.duration&&s.fuel>0);$('clockMode').textContent=cursor?'SIMULATION / PREVIEW':'CURRENT / PAUSED';$('date').textContent=new Date(s.t*1000).toISOString().replace('T',' ').slice(0,19)+' UTC';$('flightPhase').textContent=air.name?'ATMOSPHERIC FLIGHT':near.altitude<110000?'NEAR SURFACE':'ORBITAL FLIGHT';$('telemetry').innerHTML=metric('Vessel',f.name)+metric('Status',s.status)+metric('Cargo / samples',fmt(G.activeMass(game,f))+' kg')+metric('Contracts',G.assigned(game,f).length)+metric('Nearest',near.name)+metric('Altitude',fmt(o.altitude/1000,1)+' km')+metric('Relative speed',fmt(o.speed,1)+' m/s')+metric('Periapsis',fmt(o.periapsis/1000,1)+' km')+metric('Apoapsis',fmt(o.apoapsis/1000,1)+' km')+metric('Stage',((s.stage||0)+1)+' / '+(d.stages?.length||1))+metric('Active tank',fmt(s.fuel)+' kg')+metric('Total propellant',fmt(P.totalFuel(s,d))+' kg')+'<div class="bar"><div style="width:'+P.clamp(P.totalFuel(s,d)/d.fuel*100,0,100)+'%"></div></div>'+metric('Battery',fmt(s.energy,1)+' kWh')+'<div class="bar"><div style="width:'+P.clamp(s.energy/d.energy*100,0,100)+'%"></div></div>'+metric('Solar',power.eclipse?'Eclipse':fmt(power.net,2)+' kW net')+metric('Signal',comm?(route.length>1?'Relay / '+(route.length-1)+' hop(s)':'Direct Earth'):'Offline')+(route?metric('Network path',route.map(x=>x.name).join(' → ')):'')+metric('Engine',burning?'Firing':'Idle')+metric('Gear',s.gear?'Extended':'Stowed')+metric('Parachute',s.chute?'Deployed':s.chuteWarning?'Unsafe deployment':'Stowed')+(s.impactSpeed!=null?metric('Impact',fmt(s.impactSpeed,1)+' m/s'):'')+'<div class="divider"></div><h3>Entry dynamics</h3>'+metric('Atmosphere',air.name||'Vacuum')+metric('Air-relative speed',fmt(air.speed,1)+' m/s')+metric('Dynamic pressure',fmt(air.pressure/1000,2)+' kPa')+metric('Drag acceleration',fmt(air.dragG,2)+' g')+metric('Heating',fmt(air.heatFlux/1000,1)+' kW/m²')+metric('Heat load',fmt(air.heatDose/1e6,1)+' / '+fmt(air.heatLimit/1e6)+' MJ/m²')+'<div class="bar"><div style="width:'+P.clamp(air.heatDose/air.heatLimit*100,0,100)+'%;background:#ff9765"></div></div>'+(s.failure==='thermal'?'<p class="danger">THERMAL FAILURE</p>':'');
- $('missionObjectives').innerHTML=G.assigned(game,f).map(c=>'<div class="objective">'+esc(c.title)+'<br>'+esc(c.phase||'In progress')+(c.deadline?'<br>'+fmt(Math.max(0,c.accepted+c.deadline-s.t)/60,1)+' min left':'')+'</div>').join('')||'<small>No active contracts.</small>';$('encounters').innerHTML=plan&&!dirty?(plan.encounters||[]).slice(0,5).map(e=>'<button data-encounter="'+(e.t-f.state.t).toFixed(3)+'">'+esc(e.name)+' · '+fmt(e.altitude/1000)+' km<br>+ '+fmt((e.t-f.state.t)/60,1)+' min · '+fmt(e.speed/1000,2)+' km/s'+(e.vinf!==null&&e.vinf!==undefined?'<br>v∞ '+fmt(e.vinf/1000,2)+' km/s'+(e.turn!==null&&e.altitude>0?' · ideal turn '+fmt(e.turn,1)+'°':''):'')+'</button>').join(''):'<small>Waiting for prediction</small>';$('forces').innerHTML=P.fields(s.p,s.t).sort((a,b)=>P.len(b.a)-P.len(a.a)).slice(0,5).map(b=>metric(b.name,P.len(b.a).toExponential(2)+' m/s²')).join('');renderEntrySummary();renderLandingTarget(f,s);renderGizmoInfo();map.draw({landingTarget:S.byId[f.landingTarget]||null,dragging:!!gizmoDrag,selected:f.nodes.indexOf(selectedNode),design:d,route,stale:dirty,state:s,ref:$('reference').value,startTime:f.state.t,bodyHorizon:+$('bodyHorizon').value||duration(),showOrbits:$('showOrbits').checked,showFuture:$('showFuture').checked,plan,coast,nodes:f.nodes,fleet:game.fleet,otherPlans,active:f.id});shipView?.update(burning,near.altitude<110000,s.stage||0,near.name,near.altitude);$('scrub').value=cursor;$('scrub').disabled=busy||dirty||!!gizmoDrag;$('play').disabled=busy||dirty||!!gizmoDrag;$('apply').disabled=busy||dirty||!!gizmoDrag||!cursor}
+ $('missionObjectives').innerHTML=G.assigned(game,f).map(c=>'<div class="objective">'+esc(c.title)+'<br>'+esc(c.phase||'In progress')+(c.deadline?'<br>'+fmt(Math.max(0,c.accepted+c.deadline-s.t)/60,1)+' min left':'')+'</div>').join('')||'<small>No active contracts.</small>';$('encounters').innerHTML=plan&&!dirty?(plan.encounters||[]).slice(0,5).map(e=>'<button data-encounter="'+(e.t-f.state.t).toFixed(3)+'">'+esc(e.name)+' · '+fmt(e.altitude/1000)+' km<br>+ '+fmt((e.t-f.state.t)/60,1)+' min · '+fmt(e.speed/1000,2)+' km/s'+(e.vinf!==null&&e.vinf!==undefined?'<br>v∞ '+fmt(e.vinf/1000,2)+' km/s'+(e.turn!==null&&e.altitude>0?' · ideal turn '+fmt(e.turn,1)+'°':''):'')+'</button>').join(''):'<small>Waiting for prediction</small>';$('forces').innerHTML=P.fields(s.p,s.t).sort((a,b)=>P.len(b.a)-P.len(a.a)).slice(0,5).map(b=>metric(b.name,P.len(b.a).toExponential(2)+' m/s²')).join('');renderEntrySummary();renderLandingTarget(f,s);renderGizmoInfo();map.draw({landingTarget:S.byId[f.landingTarget]||null,live:liveEdit,incoming:gizmoDrag?.rail||incoming?.track,hasPrevious:incoming?.previous,movingTime:gizmoDrag?.key==='time',selected:f.nodes.indexOf(selectedNode),design:d,route,stale:dirty,state:s,ref:$('reference').value,startTime:f.state.t,bodyHorizon:+$('bodyHorizon').value||duration(),showOrbits:$('showOrbits').checked,showFuture:$('showFuture').checked,plan,coast,nodes:f.nodes,fleet:game.fleet,otherPlans,active:f.id});shipView?.update(burning,near.altitude<110000,s.stage||0,near.name,near.altitude);$('scrub').value=cursor;$('scrub').disabled=busy||dirty||!!gizmoDrag;$('play').disabled=busy||dirty||!!gizmoDrag;$('apply').disabled=busy||dirty||!!gizmoDrag||!cursor}
 async function advanceFleet(seconds){
  const q=O.request(game,seconds),target=game.time+seconds,result=q.fleet.length?await work(q):{results:[]},outcomes=O.assess(game,result,target),losses=outcomes.filter(x=>x.status==='destroyed');
  if(losses.length&&!confirm('Fleet forecast predicts loss of '+losses.map(x=>x.name).join(', ')+'. Advance anyway?'))throw Error('Fleet advance cancelled; no state changed.');
@@ -122,10 +298,10 @@ function animateBaseTime(start,end){
  });
 }
 async function advanceSurface(){if(busy)return;const seconds=surfaceTime;busy=true;const controls=document.querySelectorAll('#base button,#base select,#menu');controls.forEach(b=>b.disabled=true);$('surfaceStatus').textContent='Advancing fleet…';let msg;try{const start=game.time;await advanceFleet(seconds);const saved=save();await animateBaseTime(start,game.time);msg=saved?'Fleet time advanced.':'Fleet advanced in memory; save failed. Export a backup.'}catch(e){msg=e.message}finally{busy=false;controls.forEach(b=>b.disabled=false);renderBase();$('surfaceStatus').textContent=msg}}
-async function execute(){if(busy||dirty||gizmoDrag||!plan||!cursor)return;let f=current();const seconds=cursor;cancelPreview();playing=false;setBusy(true);message('Executing flight and synchronizing fleet…');try{await advanceFleet(seconds);f=current();selectedNode=null;previewCache=null;top();save();plan=coast=null;otherPlans=[];dirty=true;cursor=0;setBusy(false);if(f.state.status!=='flight'){const loc=S.location(P,f.state),site=S.byId[f.landingTarget],miss=loc&&site&&site.body===loc.body&&f.state.failure!=='thermal'?' / target error '+fmt(P.surfaceDistance(site.body,loc,site)/1000,1)+' km':'';alert(f.state.status.toUpperCase()+' / '+f.state.body+' / '+(f.state.failure==='thermal'?'Thermal failure':fmt(f.state.impactSpeed,1)+' m/s')+(loc?' / '+coord(loc):'')+miss);enterBase()}else{renderNodes();draw();calculate()}}catch(e){message(e.message);setBusy(false)}}
+async function execute(){if(busy||dirty||gizmoDrag||!plan||!cursor)return;let f=current();const seconds=cursor;cancelPreview();clearEdit();playing=false;setBusy(true);message('Executing flight and synchronizing fleet…');try{await advanceFleet(seconds);f=current();selectedNode=null;previewCache=null;top();save();plan=coast=null;otherPlans=[];dirty=true;cursor=0;setBusy(false);if(f.state.status!=='flight'){const loc=S.location(P,f.state),site=S.byId[f.landingTarget],miss=loc&&site&&site.body===loc.body&&f.state.failure!=='thermal'?' / target error '+fmt(P.surfaceDistance(site.body,loc,site)/1000,1)+' km':'';alert(f.state.status.toUpperCase()+' / '+f.state.body+' / '+(f.state.failure==='thermal'?'Thermal failure':fmt(f.state.impactSpeed,1)+' m/s')+(loc?' / '+coord(loc):'')+miss);enterBase()}else{renderNodes();draw();calculate()}}catch(e){message(e.message);setBusy(false)}}
 async function toggleView(force){if(!$('shipView').classList.contains('hidden')&&!force){disposeView();return}show('shipView',true);$('shipView').classList.toggle('surface-wide',P.nearest(current().state.p,current().state.t).altitude<110000);const token=++viewToken;try{const m=await import('./ship-view.mjs');if(token!==viewToken)return;const v=await m.createShipView($('shipView'),current().design);if(token!==viewToken)v.dispose();else{shipView=v;draw()}}catch(e){$('shipView').textContent='3D rendering unavailable; map remains operational.'}}
-$('encounters').onclick=e=>{const b=e.target.closest('[data-encounter]');if(b&&plan&&!dirty&&!busy){cursor=P.clamp(+b.dataset.encounter,0,plan.end-current().state.t);draw()}};$('back').onclick=enterBase;$('vessel').onchange=()=>{map.cancelGesture();game.active=$('vessel').value;enterFlight()};$('reference').onchange=()=>{map.reset($('reference').value);draw()};$('resetZoom').onclick=()=>{map.reset($('reference').value);draw()};$('solarOverview').onclick=()=>{$('reference').value='Sun';map.overview();draw()};for(const id of ['bodyHorizon','showOrbits','showFuture'])$(id).onchange=draw;$('mapTilt').oninput=()=>map.tilt(+$('mapTilt').value);$('topView').onclick=()=>{$('mapTilt').value=0;map.top()};$('focusShip').onclick=()=>toggleView();$('addNode').onclick=()=>addNode();$('predict').onclick=calculate;$('horizon').onchange=invalidate;$('fleetPaths').onchange=()=>{previewCache=null;if(!busy)calculate()};$('apply').onclick=execute;$('scrub').oninput=()=>{if(plan&&!dirty&&!gizmoDrag){cursor=+$('scrub').value;draw()}};$('play').onclick=()=>{if(plan&&!dirty&&!gizmoDrag){playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Preview';lastFrame=performance.now()}};
-let lastPreviewDraw=0;function animate(t){map.tick(t);if(playing&&plan&&!busy){const dt=Math.min(.1,(t-lastFrame)/1000),end=plan.end-current().state.t;cursor=Math.min(end,cursor+dt*+$('warp').value);if(t-lastPreviewDraw>=33||cursor>=end){draw();lastPreviewDraw=t}if(cursor>=end){playing=false;$('play').textContent='▶ Preview'}}lastFrame=t;requestAnimationFrame(animate)}requestAnimationFrame(animate);
+$('encounters').onclick=e=>{const b=e.target.closest('[data-encounter]');if(b&&plan&&!dirty&&!busy){cursor=P.clamp(+b.dataset.encounter,0,plan.end-current().state.t);draw()}};$('back').onclick=enterBase;$('vessel').onchange=()=>{map.cancelGesture();game.active=$('vessel').value;enterFlight()};$('reference').onchange=()=>{map.reset($('reference').value);draw()};$('resetZoom').onclick=()=>{map.reset($('reference').value);draw()};$('solarOverview').onclick=()=>{$('reference').value='Sun';map.overview();draw()};for(const id of ['bodyHorizon','showOrbits','showFuture'])$(id).onchange=draw;$('mapTilt').oninput=()=>map.tilt(+$('mapTilt').value);$('topView').onclick=()=>{$('mapTilt').value=0;map.top()};$('focusShip').onclick=()=>toggleView();$('addNode').onclick=()=>addNode();$('predict').onclick=calculate;for(const id of ['autoHorizon','escapeHorizon','horizon'])$(id).onchange=()=>{map.cancelGesture();showHorizonMode();storeHorizons();invalidate()};$('fleetPaths').onchange=()=>{previewCache=null;if(!busy)calculate()};$('apply').onclick=execute;$('scrub').oninput=()=>{if(plan&&!dirty&&!gizmoDrag){cursor=+$('scrub').value;draw()}};$('play').onclick=()=>{if(plan&&!dirty&&!gizmoDrag){playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Preview';lastFrame=performance.now()}};
+let lastPreviewDraw=0;function animate(t){map.tick(t);flushGizmo();if(playing&&plan&&!busy){const dt=Math.min(.1,(t-lastFrame)/1000),end=plan.end-current().state.t;cursor=Math.min(end,cursor+dt*+$('warp').value);if(t-lastPreviewDraw>=33||cursor>=end){draw();lastPreviewDraw=t}if(cursor>=end){playing=false;$('play').textContent='▶ Preview'}}lastFrame=t;requestAnimationFrame(animate)}requestAnimationFrame(animate);
 // Archive changes are explicit; switching never overwrites a different expedition.
 function archiveStatus(text){$('menuStatus').textContent=text}
 function renderArchive(){const el=$('slotList');el.replaceChildren();for(const s of vault.list()){const row=document.createElement('div');row.className='archive-slot'+(s.id===vault.active()?' active':'');const title=document.createElement('strong');title.textContent=s.name+(s.id===vault.active()?' · ACTIVE':'');const details=document.createElement('small');details.textContent=s.mode+' · '+s.fleet+' vessels · '+s.progress+' contracts · '+new Date(s.updated).toLocaleString();row.append(title,details);const buttons=document.createElement('div');buttons.className='archive-actions';for(const [label,fn,disabled] of [['Load',()=>{if(!save())throw Error('Current save failed. Export it before switching.');activate(vault.switchTo(s.id))},s.id===vault.active()],['Rename',()=>{const n=prompt('Expedition name',s.name);if(n!==null)vault.rename(s.id,n)},false],['Export',()=>download(vault.get(s.id),s.name),false],['Restore copy',()=>{if(!save())throw Error('Current save failed');activate(vault.restore(s.id))},!s.checkpoint],['Delete',()=>{if(confirm('Delete local expedition '+s.name+'?'))vault.remove(s.id)},s.id===vault.active()]]){const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=()=>archiveAction(fn);buttons.append(b)}row.append(buttons);el.append(row)}$('slotName').textContent=vault.list().find(s=>s.id===vault.active())?.name||'Unsaved session';if(vault.issue())archiveStatus(vault.issue())}

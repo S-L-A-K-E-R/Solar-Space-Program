@@ -11,6 +11,22 @@ function verifyGizmo(P,A,M,createMap,assert){
  const press=(x,y)=>events.pointerdown({clientX:x,clientY:y,button:0,pointerId:1});press(k.x,k.y);events.pointermove({clientX:k.x+20*k.u[0],clientY:k.y+20*k.u[1]});events.pointermove({clientX:k.x+30*k.u[0],clientY:k.y+30*k.u[1],shiftKey:true});events.pointerup({});assert(Math.abs(adjusted-21)<1e-6&&released===1,'drag and fine adjustment');assert(created===0,'no node creation while dragging');
  press(k.x,k.y);events.pointermove({clientX:k.x+50*k.u[0],clientY:k.y+50*k.u[1]});const first=adjusted;for(let now=0;now<=1200;now+=50)view.tick(now);assert(adjusted>first+30,'sustained hold continues without pointer movement');events.pointerup({});const stopped=adjusted;for(let now=1250;now<=1800;now+=50)view.tick(now);assert(adjusted===stopped,'release stops sustained hold');
  const center=frame.point(point);press(center[0],center[1]);events.pointerup({clientX:center[0],clientY:center[1]});assert(selected===1&&created===0,'select existing node');press(k.x,k.y);events.pointercancel();assert(starts===3&&released===3,'cancel releases handle');const cancelled=adjusted;view.tick(2500);assert(adjusted===cancelled,'cancel stops sustained hold');
+
+ // The same screen segment is traversed on two passes. The outgoing plan turns
+ // away, so only the incoming guide can give the correct later burn time.
+ const at=(dt,x,y)=>({...s,t:t+dt,p:P.add(P.position('Earth',t+dt),[x,y,0])});
+ const y=7e6,points=[at(0,-3e6,y),at(20,0,y),at(40,3e6,y),at(100,-3e6,y),at(120,0,y),at(140,3e6,y)];
+ const incoming={points,end:t+140},outgoing={points:[...points.slice(0,-1),at(140,0,y+3e6)],end:t+140};
+ const times=[];let ended=0;
+ const mover=createMap(canvas,()=>created++,()=>{},{beginTime:i=>i===0,retime:time=>times.push(time),end:()=>ended++});
+ mover.draw({...data,plan:outgoing,coast:incoming,incoming,nodes:[{...n,start:t+120}]});
+ const origin=frame.point([0,y,0]),goal=frame.point([1.5e6,y,0]);
+ press(...origin);events.pointermove({clientX:goal[0],clientY:goal[1],pointerId:2});mover.tick(10);
+ assert(!times.length,'secondary pointer cannot retime');
+ events.pointermove({clientX:goal[0],clientY:goal[1],pointerId:1});mover.tick(20);
+ assert(times.length===1&&Math.abs(times[0]-t-130)<1e-5,'diamond stays on the current incoming pass');
+ events.lostpointercapture({pointerId:1});mover.tick(30);
+ assert(ended===1&&times.length===1&&!created,'lost capture ends retiming without adding a node');
  }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
 }
-test('six gizmo handles, drag, fine control, selection and cancellation',()=>verifyGizmo(P,A,M,createMap,(v,m)=>assert.ok(v,m)));
+test('gizmo handles, diamond retiming on overlapping passes and pointer cancellation',()=>verifyGizmo(P,A,M,createMap,(v,m)=>assert.ok(v,m)));

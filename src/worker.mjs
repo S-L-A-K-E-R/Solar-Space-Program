@@ -1,3 +1,13 @@
 import {P} from './physics.mjs';
 import {preview} from './flight-preview.mjs';
-self.onmessage=({data:q})=>{try{if(q.kind==='predict'){self.postMessage({id:q.id,...preview(q)})}else if(q.kind==='fleet'){const results=q.fleet.map(f=>({id:f.id,plan:P.predict(f.state,f.design,f.nodes,q.seconds)}));self.postMessage({id:q.id,results})}}catch(e){self.postMessage({id:q.id,error:e.message})}};
+
+self.onmessage=({data:q})=>{
+ try{
+  let result;
+  if(q.kind==='predict')result=preview(q);
+  else if(q.kind==='coast')result={plan:P.predict(q.state,q.design,[],q.seconds)};
+  else if(q.kind==='fleet')result={results:q.fleet.map(f=>({id:f.id,plan:P.predict(f.state,f.design,f.nodes,q.seconds)}))};
+  else throw Error('Unknown flight forecast request.');
+  self.postMessage({id:q.id,...result});
+ }catch(e){self.postMessage({id:q.id,error:e.message})}
+};
