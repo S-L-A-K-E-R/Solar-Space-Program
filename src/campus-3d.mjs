@@ -58,9 +58,19 @@ const clearZones=[[350,245,110,145],[722,55,90,90],[760,376,165,85],[265,110,60,
 export function clearGround(x,z){
  return x>-330&&x<1340&&z>-180&&z<770&&!(z>445&&z<611&&x>-20&&x<765)&&!plots.some(p=>inside(x,z,p,18))&&!clearZones.some(p=>inside(x,z,p,8))&&!onRoad(x,z,[...roads,taxiway],54);
 }
+// Camera interpolation is independent of rendering and simulation state.
+export function campusFocusPose(aspect,overviewDistance,progress){
+ const t=Math.max(0,Math.min(1,progress)),u=t*t*(3-2*t);
+ const d=520,halfWidth=d*Math.tan(21*Math.PI/180)*aspect;
+ // Leave the actual research building visible to the left of its central console.
+ const x=anchors.lab[0]-550+Math.min(320,halfWidth*.76),z=anchors.lab[1]-300-65;
+ const mix=(a,b)=>a+(b-a)*u;
+ return {position:[mix(0,x),mix(overviewDistance*.43,d*.55),mix(overviewDistance-35,z+d)],target:[mix(0,x),mix(25,35),mix(-35,z)]};
+}
 export async function createCampus3D(campus,onReady,onFailure){
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,2,15000);
+ const overviewCamera=camera.clone();
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -248,26 +258,38 @@ export async function createCampus3D(campus,onReady,onFailure){
  for(let i=0;i<22;i++){const actor=person(i);actor.g.scale.setScalar(1.25);actors.push({...actor,path:footpaths[i%footpaths.length],speed:3.1+i%4*.45,offset:i*31.7,earthOnly:i%footpaths.length===5})}
  let frame=0,last=0,elapsed=0,visible=false,ready=false,dead=false,dirty=true;
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),buttons=[...campus.querySelectorAll('.facility')];
+ const mini=campus.parentElement.querySelector('.campus-mini-canvas');
+ let overviewDistance=850,focusTarget=0,focusProgress=0,previewDirty=true;
+ function setFocus(active){const target=active?1:0;if(target===focusTarget)return;focusTarget=target;if(motion.matches)focusProgress=target;previewDirty=true;dirty=true;queue()}
+ function applyCamera(){const pose=campusFocusPose(camera.aspect,overviewDistance,focusProgress);camera.position.set(...pose.position);camera.lookAt(...pose.target);camera.updateMatrixWorld();
+  for(const button of buttons){const key=Object.keys(anchors).find(k=>button.classList.contains(k));if(!key)continue;const [x,z]=anchors[key],p=new T.Vector3(x-550,7,z-300).project(camera);button.style.setProperty('--campus-x',((p.x+1)*50)+'%');button.style.setProperty('--campus-y',((1-p.y)*50)+'%')}
+ }
  function layout(){const w=campus.clientWidth,h=campus.clientHeight;if(!w||!h)return false;
-  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();overviewCamera.aspect=w/h;overviewCamera.updateProjectionMatrix();
   // Fit the whole campus at every aspect ratio, with a shallower perspective.
   const bounds=[[-760,0,-197],[740,0,-197],[-760,0,110],[740,0,0],[-550,0,310],[420,100,290],[-635,124,-131],[-330,115,-360],[630,85,-138]];
-  let distance=850;for(let i=0;i<60;i++){camera.position.set(0,distance*.43,distance-35);camera.lookAt(0,25,-35);camera.updateMatrixWorld();if(bounds.every(p=>{const v=new T.Vector3(...p).project(camera);return Math.abs(v.x)<.88&&v.y>-.86&&v.y<.78&&v.z>-1&&v.z<1}))break;distance*=1.045;}
-  for(const button of buttons){const key=Object.keys(anchors).find(k=>button.classList.contains(k));if(!key)continue;const [x,z]=anchors[key],p=new T.Vector3(x-550,7,z-300).project(camera);button.style.setProperty('--campus-x',((p.x+1)*50)+'%');button.style.setProperty('--campus-y',((1-p.y)*50)+'%')}
-  dirty=true;return true}
+  let distance=850;for(let i=0;i<60;i++){overviewCamera.position.set(0,distance*.43,distance-35);overviewCamera.lookAt(0,25,-35);overviewCamera.updateMatrixWorld();if(bounds.every(p=>{const v=new T.Vector3(...p).project(overviewCamera);return Math.abs(v.x)<.88&&v.y>-.86&&v.y<.78&&v.z>-1&&v.z<1}))break;distance*=1.045;}
+  overviewDistance=distance;const pose=campusFocusPose(camera.aspect,overviewDistance,0);overviewCamera.position.set(...pose.position);overviewCamera.lookAt(...pose.target);overviewCamera.updateMatrixWorld();applyCamera();
+  previewDirty=true;dirty=true;return true}
+ function drawOverview(){if(!mini||!focusTarget||!previewDirty)return;previewDirty=false;
+  const ctx=mini.getContext('2d');if(!ctx)return;
+  mini.width=320;mini.height=Math.max(1,Math.round(320/camera.aspect));
+  renderer.render(scene,overviewCamera);ctx.drawImage(canvas,0,0,mini.width,mini.height);mini.dataset.ready='true';
+ }
  function update(light,body,env,antennaUnlocked=false){if(dead)return;const day=light.daylight,night=light.lamps,warm=light.warm;
   earth.visible=body==='Earth';other.visible=!earth.visible;stationBuilt.visible=antennaUnlocked;stationLocked.visible=!antennaUnlocked;for(const a of actors)if(a.earthOnly)a.g.visible=earth.visible;m.ground.color.set(env.ground);m.rock.color.set(env.accent);
   const sky=body==='Earth'?new T.Color(0x0b1629).lerp(new T.Color(0x9ac4df),day).lerp(new T.Color(0xe6a16c),warm*.32):new T.Color(0x101523).lerp(new T.Color(env.ground),day*.27);scene.background=sky;scene.fog=body==='Earth'?new T.Fog(sky,2300,7600):null;ambient.intensity=.19+day*.85;ambient.color.setRGB(.70+.3*day,.78+.17*day,1);
   sun.position.set(light.sunEast*1650,Math.max(.04,light.sunUp)*1650,-light.sunNorth*1650);
   sun.color.setRGB(1,1-.37*warm,1-.65*warm);sun.intensity=2.8*Math.max(0,Math.min(1,light.sunUp*5));sun.castShadow=light.sunUp>.015;
   glow.emissiveIntensity=night*2.3;blue.emissiveIntensity=night*2.6;red.emissiveIntensity=.35+night*1.5;
-  for(const l of lights)l.intensity=night*8500;dirty=true;queue()}
+  for(const l of lights)l.intensity=night*8500;previewDirty=true;dirty=true;queue()}
  function draw(now){frame=0;if(dead||!visible||document.hidden||!campus.clientWidth||!campus.clientHeight){last=0;return}
   try{if(!ready&&!layout())return;if(!last)last=now;
    if(dirty||(!motion.matches&&now-last>=40)){const dt=motion.matches?0:Math.min(.1,(now-last)/1000);last=now;elapsed+=dt;
+    if(focusProgress!==focusTarget){focusProgress=motion.matches?focusTarget:focusTarget>focusProgress?Math.min(focusTarget,focusProgress+dt/.85):Math.max(focusTarget,focusProgress-dt/.85);applyCamera()}
     for(const a of actors){const p=routeAt(a.path,a.offset+elapsed*a.speed);a.g.position.set(p.x,a.legs?1.0:.8,p.z);a.g.rotation.y=p.heading;
      if(a.legs){const s=motion.matches?0:Math.sin(elapsed*a.speed*2.15+a.offset)*.55;a.legs[0].rotation.x=s;a.legs[1].rotation.x=-s;a.arms[0].rotation.x=-s;a.arms[1].rotation.x=s}}
-    renderer.render(scene,camera);dirty=false;if(!ready){ready=true;onReady()}}
+    drawOverview();renderer.render(scene,camera);dirty=false;if(!ready){ready=true;onReady()}}
    if(!motion.matches||dirty)queue();
   }catch(error){fail(error)}}
  function queue(){if(!dead&&visible&&!document.hidden&&!frame)frame=requestAnimationFrame(draw)}
@@ -275,10 +297,10 @@ export async function createCampus3D(campus,onReady,onFailure){
  const resize=new ResizeObserver(()=>{if(!dead&&layout())queue()});
  const visibility=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){dirty=true;queue()}else stop()});
  function documentVisibility(){if(document.hidden)stop();else{dirty=true;queue()}}
- function preference(){dirty=true;queue()}
+ function preference(){if(motion.matches){focusProgress=focusTarget;applyCamera()}dirty=true;queue()}
  function lost(e){e.preventDefault();fail(new Error('WebGL context lost'))}
  function fail(error){if(dead)return;dead=true;stop();resize.disconnect();visibility.disconnect();document.removeEventListener('visibilitychange',documentVisibility);motion.removeEventListener('change',preference);canvas.removeEventListener('webglcontextlost',lost);
   const geometries=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry)});for(const g of geometries)g.dispose();for(const material of mats.values())material.dispose();sun.shadow.dispose();renderer.dispose();canvas.remove();onFailure(error)}
  canvas.addEventListener('webglcontextlost',lost);resize.observe(campus);visibility.observe(campus);document.addEventListener('visibilitychange',documentVisibility);motion.addEventListener('change',preference);
- return {update};
+ return {update,setFocus};
 }
