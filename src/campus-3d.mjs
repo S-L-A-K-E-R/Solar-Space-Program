@@ -260,7 +260,7 @@ export async function createCampus3D(campus,onReady,onFailure){
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),buttons=[...campus.querySelectorAll('.facility')];
  const mini=campus.parentElement.querySelector('.campus-mini-canvas');
  let overviewDistance=850,focusTarget=0,focusProgress=0,previewDirty=true;
- function setFocus(active){const target=active?1:0;if(target===focusTarget)return;focusTarget=target;if(motion.matches)focusProgress=target;previewDirty=true;dirty=true;queue()}
+ function setFocus(active){const target=active?1:0;if(target===focusTarget)return;focusTarget=target;if(motion.matches){focusProgress=target;applyCamera()}previewDirty=true;dirty=true;queue()}
  function applyCamera(){const pose=campusFocusPose(camera.aspect,overviewDistance,focusProgress);camera.position.set(...pose.position);camera.lookAt(...pose.target);camera.updateMatrixWorld();
   for(const button of buttons){const key=Object.keys(anchors).find(k=>button.classList.contains(k));if(!key)continue;const [x,z]=anchors[key],p=new T.Vector3(x-550,7,z-300).project(camera);button.style.setProperty('--campus-x',((p.x+1)*50)+'%');button.style.setProperty('--campus-y',((1-p.y)*50)+'%')}
  }
