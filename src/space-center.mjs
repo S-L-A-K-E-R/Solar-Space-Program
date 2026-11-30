@@ -166,20 +166,23 @@ function art(kind){
 const campusViews=new WeakMap();
 export function mountSpaceCenter(map){
  if(campusViews.has(map))return;
- const state={view:null,latest:null};campusViews.set(map,state);map.dataset.renderer='loading';
+ const state={view:null,latest:null,focused:false};campusViews.set(map,state);map.dataset.renderer='loading';
  const campus=map.querySelector('.center-campus');
+ // One small return control. The WebGL renderer supplies a full-base snapshot;
+ // the schematic remains available when WebGL is unavailable.
+ map.insertAdjacentHTML('beforeend','<button type="button" class="campus-mini" data-panel="overview" aria-label="Return to full space center"><span class="campus-mini-preview"><svg viewBox="0 0 180 88" aria-hidden="true"><rect width="180" height="88" fill="#315a68"/><path d="M0 8L100 2 129 18 139 55 115 87H0Z M151 18L178 23 179 51 150 54 143 36Z" fill="#627b62"/><path d="M18 31H117V66H18Z M117 28H156 M117 46H156" fill="none" stroke="#a0aca7" stroke-width="4"/><path d="M9 77H102" stroke="#313e44" stroke-width="7"/><g fill="#d4dfdd"><rect x="16" y="19" width="19" height="12" rx="2"/><rect x="17" y="44" width="21" height="13" rx="2"/><rect x="72" y="37" width="29" height="17" rx="2"/><rect x="151" y="25" width="14" height="18" rx="2"/></g><rect x="106" y="60" width="22" height="14" rx="2" fill="#a8e7c2"/><circle cx="117" cy="67" r="13" fill="none" stroke="#baffd4" stroke-width="1.5"/></svg><canvas class="campus-mini-canvas" aria-hidden="true"></canvas></span><span class="campus-mini-caption"><b>SPACE CENTER</b><span>↖ Full base</span></span></button>');
  campus.insertAdjacentHTML('afterbegin',terrain());
  for(const b of campus.querySelectorAll('.facility')){
   const kind=['control','hangar','contracts','lab','pad','antenna'].find(k=>b.classList.contains(k));
   b.querySelector('i').outerHTML=art(kind);
  }
  const fallback=()=>{map.classList.remove('campus-3d');map.dataset.renderer='fallback';state.view=null;campus.querySelector('.campus-canvas')?.remove()};
- import('./campus-3d.mjs').then(({createCampus3D})=>createCampus3D(campus,()=>{map.classList.add('campus-3d');map.dataset.renderer='3d'},fallback)).then(view=>{state.view=view;if(state.latest)view.update(...state.latest)}).catch(fallback);
+ import('./campus-3d.mjs').then(({createCampus3D})=>createCampus3D(campus,()=>{map.classList.add('campus-3d');map.dataset.renderer='3d'},fallback)).then(view=>{state.view=view;view.setFocus(state.focused);if(state.latest)view.update(...state.latest)}).catch(fallback);
 }
 export function updateSpaceCenter(map,game,panel){
  const body=game.base,site=S.launchSites(body)[0]||S.forBody(body)[0]||{lat:0,lon:0,name:'Reference site'},env=S.environment(body);
  const light=solarLighting(body,game.time,site);
- const state=campusViews.get(map);if(state){state.latest=[light,body,env,game.unlocks.includes('deepSignal')];state.view?.update(...state.latest)}
+ const focused=panel==='research';map.dataset.focus=focused?'research':'overview';const state=campusViews.get(map);if(state){state.focused=focused;state.view?.setFocus(focused);state.latest=[light,body,env,game.unlocks.includes('deepSignal')];state.view?.update(...state.latest)}
  map.dataset.body=body;map.dataset.phase=light.phase;map.dataset.antenna=game.unlocks.includes('deepSignal')?'operational':'locked';
  const antenna=map.querySelector('.antenna-status');if(antenna)antenna.textContent=map.dataset.antenna==='operational'?'Operational · 2× Earth range':'Construction pending';
  const style=map.style;
