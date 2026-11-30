@@ -95,7 +95,33 @@ async function advanceFleet(seconds){
  if(losses.length&&!confirm('Fleet forecast predicts loss of '+losses.map(x=>x.name).join(', ')+'. Advance anyway?'))throw Error('Fleet advance cancelled; no state changed.');
  game=O.commit(game,result,target).game;previewCache=null;
 }
-async function advanceSurface(){if(busy)return;const seconds=surfaceTime;busy=true;const controls=document.querySelectorAll('#base button,#base select,#menu');controls.forEach(b=>b.disabled=true);$('surfaceStatus').textContent='Advancing fleet…';let msg;try{await advanceFleet(seconds);msg=save()?'Fleet time advanced.':'Fleet advanced in memory; save failed. Export a backup.'}catch(e){msg=e.message}finally{busy=false;controls.forEach(b=>b.disabled=false);renderBase();$('surfaceStatus').textContent=msg}}
+// Visual-only time lapse: the fleet transaction is committed and saved once.
+function animateBaseTime(start,end){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden||end<=start)return Promise.resolve();
+ const duration=2200+1800*Math.sqrt(Math.min(1,(end-start)/86400));
+ const clock=$('surfaceTime')?.closest('.card')?.querySelector('.metric b');
+ const status=$('surfaceStatus');
+ return new Promise(resolve=>{
+  const began=performance.now();
+  let frame=0;
+  const finish=()=>{cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',visibility);resolve()};
+  const visibility=()=>{if(document.hidden)finish()};
+  document.addEventListener('visibilitychange',visibility);
+  function tick(now){
+   const p=Math.min(1,Math.max(0,(now-began)/duration));
+   // Smooth acceleration and deceleration, with a continuous solar clock.
+   const eased=p*p*(3-2*p),time=start+(end-start)*eased;
+   try{
+    updateSpaceCenter($('baseMap'),{...game,time},panel);
+    if(clock)clock.textContent=new Date(time*1000).toISOString().slice(0,16).replace('T',' ')+' UTC';
+    if(status)status.textContent='Time lapse · '+Math.round(eased*100)+'%';
+   }catch(error){console.warn('Base time lapse unavailable',error);finish();return}
+   if(p>=1)finish();else frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);
+ });
+}
+async function advanceSurface(){if(busy)return;const seconds=surfaceTime;busy=true;const controls=document.querySelectorAll('#base button,#base select,#menu');controls.forEach(b=>b.disabled=true);$('surfaceStatus').textContent='Advancing fleet…';let msg;try{const start=game.time;await advanceFleet(seconds);const saved=save();await animateBaseTime(start,game.time);msg=saved?'Fleet time advanced.':'Fleet advanced in memory; save failed. Export a backup.'}catch(e){msg=e.message}finally{busy=false;controls.forEach(b=>b.disabled=false);renderBase();$('surfaceStatus').textContent=msg}}
 async function execute(){if(busy||dirty||gizmoDrag||!plan||!cursor)return;let f=current();const seconds=cursor;cancelPreview();playing=false;setBusy(true);message('Executing flight and synchronizing fleet…');try{await advanceFleet(seconds);f=current();selectedNode=null;previewCache=null;top();save();plan=coast=null;otherPlans=[];dirty=true;cursor=0;setBusy(false);if(f.state.status!=='flight'){const loc=S.location(P,f.state),site=S.byId[f.landingTarget],miss=loc&&site&&site.body===loc.body&&f.state.failure!=='thermal'?' / target error '+fmt(P.surfaceDistance(site.body,loc,site)/1000,1)+' km':'';alert(f.state.status.toUpperCase()+' / '+f.state.body+' / '+(f.state.failure==='thermal'?'Thermal failure':fmt(f.state.impactSpeed,1)+' m/s')+(loc?' / '+coord(loc):'')+miss);enterBase()}else{renderNodes();draw();calculate()}}catch(e){message(e.message);setBusy(false)}}
 async function toggleView(force){if(!$('shipView').classList.contains('hidden')&&!force){disposeView();return}show('shipView',true);$('shipView').classList.toggle('surface-wide',P.nearest(current().state.p,current().state.t).altitude<110000);const token=++viewToken;try{const m=await import('./ship-view.mjs');if(token!==viewToken)return;const v=await m.createShipView($('shipView'),current().design);if(token!==viewToken)v.dispose();else{shipView=v;draw()}}catch(e){$('shipView').textContent='3D rendering unavailable; map remains operational.'}}
 $('encounters').onclick=e=>{const b=e.target.closest('[data-encounter]');if(b&&plan&&!dirty&&!busy){cursor=P.clamp(+b.dataset.encounter,0,plan.end-current().state.t);draw()}};$('back').onclick=enterBase;$('vessel').onchange=()=>{map.cancelGesture();game.active=$('vessel').value;enterFlight()};$('reference').onchange=()=>{map.reset($('reference').value);draw()};$('resetZoom').onclick=()=>{map.reset($('reference').value);draw()};$('solarOverview').onclick=()=>{$('reference').value='Sun';map.overview();draw()};for(const id of ['bodyHorizon','showOrbits','showFuture'])$(id).onchange=draw;$('mapTilt').oninput=()=>map.tilt(+$('mapTilt').value);$('topView').onclick=()=>{$('mapTilt').value=0;map.top()};$('focusShip').onclick=()=>toggleView();$('addNode').onclick=()=>addNode();$('predict').onclick=calculate;$('horizon').onchange=invalidate;$('fleetPaths').onchange=()=>{previewCache=null;if(!busy)calculate()};$('apply').onclick=execute;$('scrub').oninput=()=>{if(plan&&!dirty&&!gizmoDrag){cursor=+$('scrub').value;draw()}};$('play').onclick=()=>{if(plan&&!dirty&&!gizmoDrag){playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Preview';lastFrame=performance.now()}};
