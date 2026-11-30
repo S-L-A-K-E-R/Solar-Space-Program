@@ -120,3 +120,5 @@
 @media(max-width:850px){#base[data-facility="research"] #basePanel{width:70%;padding:13px;top:100px;max-height:calc(max(670px,100vh - 130px) - 245px)}.campus-mini{right:10px;bottom:14px;width:132px}}
 @media(max-width:620px){#base[data-facility="research"] .base-map{height:640px;min-height:640px}#base[data-facility="research"] .center-campus{inset:104px 7px 67px}#base[data-facility="research"] .campus-3d .center-campus{top:92px;bottom:65px}#base[data-facility="research"] #basePanel{top:88px;width:calc(100% - 24px);max-height:420px;padding:12px}#base[data-facility="research"] .research-tech-grid{grid-template-columns:1fr}.campus-mini{width:122px;bottom:12px}.campus-mini-caption{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.campus-mini{animation:none!important}}
+
+.campus-3d .campus-mini-preview:has(.campus-mini-canvas[data-ready="true"]) svg{visibility:hidden}
