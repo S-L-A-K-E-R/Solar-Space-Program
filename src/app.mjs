@@ -94,7 +94,16 @@ function executeOps(){if(busy||!ops.preview)return;const p=ops.preview;if(p.fing
 $('operationsHost').addEventListener('change',e=>{if(busy)return;const x=e.target;if(x.id==='opsQuery')ops.query=x.value;if(x.id==='opsFilter')ops.filter=x.value;if(x.id==='opsWindow')ops.window=+x.value;renderOps()});
 $('operationsHost').addEventListener('click',e=>{if(busy)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.opsVessel){game.active=d.opsVessel;ops.preview=null;enterFlight();return}if(d.opsTime){forecastOps(+d.opsTime-game.time);return}switch(d.opsAction){case 'surface':selectPanel('fleet');break;case 'forecast':forecastOps(ops.window);break;case 'next':{const next=O.next(game);if(next)forecastOps(next.t-game.time);break}case 'commit':executeOps();break;case 'discard':ops.preview=null;ops.status='Forecast discarded.';renderOps();break}});
 const map=createMap($('map'),t=>addNode(t),angle=>{$('mapTilt').value=angle},{scale:hud.setScale,select:i=>selectNode(i),begin:beginGizmo,beginTime:i=>beginGizmo(i,'time'),retime:retimeGizmo,adjust:adjustGizmo,end:endGizmo});
-function enterFlight(){map.cancelGesture();lastGizmoChange=null;selectedNode=null;gizmoDrag=null;cancelPreview();clearEdit();previewCache=null;restoreHorizons();const f=current();if(!f||f.state.status!=='flight')return;disposeView();game.scene='flight';hud.scene(true);top();show('base',false);show('flight',true);$('vessel').innerHTML=game.fleet.filter(x=>x.state.status==='flight').map(x=>'<option value="'+esc(x.id)+'" '+(x.id===f.id?'selected':'')+'>'+esc(x.name)+'</option>').join('');const near=P.nearest(f.state.p,f.state.t);$('reference').innerHTML=options(P.bodies.map(b=>b.name),near.name);map.reset(near.name);$('landingTarget').innerHTML='<option value="">No target</option>'+S.sites.map(s=>'<option value="'+s.id+'" '+(f.landingTarget===s.id?'selected':'')+'>'+esc(s.body+' / '+s.name)+'</option>').join('');plan=coast=null;otherPlans=[];cursor=0;dirty=true;hud.markBurns([],0,1);renderNodes();draw();save();if(near.altitude<110000)toggleView(true);calculate()}
+function enterFlight(){
+ map.cancelGesture();lastGizmoChange=null;selectedNode=null;gizmoDrag=null;cancelPreview();clearEdit();previewCache=null;restoreHorizons();
+ const f=current();if(!f||f.state.status!=='flight')return;
+ disposeView();game.scene='flight';hud.scene(true);top();show('base',false);show('flight',true);
+ $('vessel').innerHTML=game.fleet.filter(x=>x.state.status==='flight').map(x=>'<option value="'+esc(x.id)+'" '+(x.id===f.id?'selected':'')+'>'+esc(x.name)+'</option>').join('');
+ const near=P.nearest(f.state.p,f.state.t);
+ renderReferenceBodies(P.fields(f.state.p,f.state.t),near.name);map.reset(near.name);
+ $('landingTarget').innerHTML='<option value="">No target</option>'+S.sites.map(s=>'<option value="'+s.id+'" '+(f.landingTarget===s.id?'selected':'')+'>'+esc(s.body+' / '+s.name)+'</option>').join('');
+ plan=coast=null;otherPlans=[];cursor=0;dirty=true;hud.markBurns([],0,1);renderNodes();draw();save();if(near.altitude<110000)toggleView(true);calculate()
+}
 function renderNodes(){
  const f=current();if(!f)return;
  $('nodes').innerHTML=f.nodes.map((n,i)=>{
@@ -284,6 +293,12 @@ function updateMarkup(id,html){
  const el=$(id);
  if(lastContents.get(el)!==html){el.innerHTML=html;lastContents.set(el,html)}
 }
+function renderReferenceBodies(fields,selected=$('reference').value){
+ const reference=$('reference');
+ const names=[...fields].sort((a,b)=>a.distance-b.distance).map(body=>body.name);
+ updateMarkup('reference',options(names));
+ if(reference.value!==selected)reference.value=selected;
+}
 function renderSystems(f,d,s,air,near,o,route,burning){
  const power=P.power(s,d);
  updateMarkup('orbitMetrics',metric('Altitude',fmt(o.altitude/1000,1)+' km')+
@@ -307,13 +322,15 @@ function renderSystems(f,d,s,air,near,o,route,burning){
 function draw(){
  const f=current();if(!f||game.scene!=='flight')return;
  const d=G.vesselSpecs(game,f),s=plan&&!dirty?P.sample(plan,f.state.t+cursor):f.state;
+ const fields=P.fields(s.p,s.t);
+ renderReferenceBodies(fields);
  const air=P.aero(s,P.stageSpec(d,s)),near=P.nearest(s.p,s.t),o=P.orbit(s,near.name),route=relayRoute(f,s);
  const burning=s.status==='flight'&&s.fuel>0&&f.nodes.some(n=>(!n.kind||n.kind==='burn')&&n.throttle>0&&s.t>=n.start&&s.t<n.start+n.duration);
  hud.update({state:s,vessel:f,design:d,orbit:o,body:near.name,route,burning,cursor,atmosphere:air.name});
  if(hud.panel()==='systems'){
 
   renderSystems(f,d,s,air,near,o,route,burning);
-  $('forces').innerHTML=P.fields(s.p,s.t).sort((a,b)=>P.len(b.a)-P.len(a.a)).slice(0,5).map(b=>metric(b.name,P.len(b.a).toExponential(2)+' m/s²')).join('');renderEntrySummary();
+  $('forces').innerHTML=fields.sort((a,b)=>P.len(b.a)-P.len(a.a)).slice(0,5).map(b=>metric(b.name,P.len(b.a).toExponential(2)+' m/s²')).join('');renderEntrySummary();
  }
  if(hud.panel()==='mission'){
   const objectives=G.assigned(game,f).map(c=>'<div class="objective">'+esc(c.title)+'<br>'+esc(c.phase||'In progress')+
