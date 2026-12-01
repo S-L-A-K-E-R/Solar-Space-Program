@@ -26,6 +26,12 @@ Solar Explorers is a browser game centered on planning, simulating and executing
 
 ## Gameplay previews
 
+### Orbital flight deck
+
+![Flight deck showing a planned burn over Earth, the prograde navball, vessel resources and preview timeline](docs/media/flight-deck.webp)
+
+The navball follows the vessel’s body-relative velocity. The left instrument rail opens the flight plan, vessel systems, mission targets and map settings. Use the timeline to preview a burn and **Execute to cursor** to commit it.
+
 ### Solar Explorers overview
 
 ![Solar Explorers gameplay overview](docs/media/overview_0.6.webp)
@@ -50,7 +56,7 @@ The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 
 2. Build a reusable blueprint in the hangar or select the starter Pioneer Mk I.
 3. Prepare a flight. The default surface start contains an editable example three-burn ascent for the starter rocket. Other craft and launch sites require replanning. Assisted insertion is optional and bypasses ascent at 250 km.
 4. In the flight director, add a node by clicking the orange trajectory or by using Add manoeuvre. Set start time (relative to current committed time), duration, throttle, frame and angles. Local pitch 0° is radial-out, 90° tangential; yaw tilts out of the plane. Prograde/retrograde ignore the angles.
-5. Prediction updates automatically after edits (or choose Refresh prediction). Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
+5. Prediction updates automatically after edits (or choose Recalculate in the Plan drawer). Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
 6. Return to mission control to switch vessels; use the research office to unlock lab modules, stronger antenna configurations and a lunar base. Export a JSON backup in Menu.
 
 ## Architecture
@@ -92,7 +98,7 @@ docs/                   model assumptions and development roadmap
 To host the static game, enable **Settings → Pages → Deploy from a branch → main / root**. Alternatively use a local HTTP server. The regression workflow does not deploy or change visibility.
 
 ## Data
-Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). UI assets are original CSS and procedural geometry.
+Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). The flight deck uses NASA Blue Marble imagery and locally bundled fonts. [Flight asset credits](assets/flight/CREDITS.md).
 
 ### Celestial map
 Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).

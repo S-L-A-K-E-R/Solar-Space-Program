@@ -47,6 +47,7 @@ test.beforeEach(async({page})=>{
 });
 
 test('Auto remembers the escape and fixed horizons independently across reload',async({page})=>{
+ await page.getByRole('button',{name:'Map',exact:true}).click();
  const auto=page.locator('#autoHorizon'),escape=page.locator('#escapeHorizon'),fixed=page.locator('#horizon');
  await expect(auto).toBeChecked();await expect(escape).toHaveValue('7200');
  const orbit=await page.locator('#scrub').getAttribute('max');
@@ -55,6 +56,7 @@ test('Auto remembers the escape and fixed horizons independently across reload',
  await auto.uncheck();await expect(escape).toBeHidden();await fixed.selectOption('21600');await ready(page);
  await expect(page.locator('#scrub')).toHaveAttribute('max','21600');
  await page.reload();await ready(page);
+ await page.getByRole('button',{name:'Map',exact:true}).click();
  await expect(auto).not.toBeChecked();await expect(fixed).toHaveValue('21600');
  await auto.check();await ready(page);await expect(escape).toHaveValue('86400');
  await expect(page.locator('#scrub')).toHaveAttribute('max',orbit);

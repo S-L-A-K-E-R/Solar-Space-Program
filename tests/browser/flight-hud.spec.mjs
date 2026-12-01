@@ -1,0 +1,72 @@
+import {test, expect} from '@playwright/test';
+
+const ready = page => expect(page.locator('#predictionStatus')).toContainText('Live prediction ready',{timeout:60000});
+async function orbit(page) {
+  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+  await page.goto('/');
+  await page.locator('#resume').click();
+  await page.locator('#baseNav [data-panel="launch"]').click();
+  await page.locator('#assisted').check();
+  await page.locator('#launchNow').click();
+  await ready(page);
+}
+async function seek(page, seconds) {
+  await page.locator('#scrub').evaluate((input,value)=>{
+    input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));
+  },seconds);
+}
+
+test('flight instruments follow the preview and the map camera stays independent of the velocity sphere', async ({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await orbit(page);
+  await expect(page.locator('#trackValue')).toHaveText('090° E');
+  await expect(page.locator('#flightAltitude')).toHaveText('250');
+  const initialFuel = await page.locator('#fuelValue').textContent();
+  await page.locator('#addNode').click();
+  await ready(page);
+  await expect(page.locator('#planPanel')).toBeVisible();
+  await expect(page.locator('#burnTicks i')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-drawer="plan"]')).toBeFocused();
+  await seek(page,60);
+  await expect(page.locator('#fuelValue')).not.toHaveText(initialFuel);
+  await expect(page.locator('#clockMode')).toHaveText('Preview time');
+  await seek(page,0);
+  await expect(page.locator('#fuelValue')).toHaveText(initialFuel);
+  await expect(page.locator('#apply')).toBeDisabled();
+  await page.locator('#solarOverview').click();
+  await expect(page.locator('#reference')).toHaveValue('Sun');
+  await expect(page.locator('#trackValue')).toHaveText('090° E');
+  await page.locator('[data-drawer="systems"]').click();
+  await expect(page.locator('#resourceMetrics')).toContainText(initialFuel);
+  await page.locator('[data-drawer="mission"]').click();
+  await expect(page.locator('#systemsPanel')).toBeHidden();
+  await expect(page.locator('#hudExpedition')).toContainText('FLEET');
+  await page.locator('#back').click();
+  await expect(page.locator('header #topStats')).toBeVisible();
+});
+
+test('phone cockpit keeps map gestures, drawers, camera fallback and timeline reachable', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await orbit(page);
+  expect(await page.locator('#map').boundingBox()).toEqual({x:0,y:0,width:390,height:844});
+  expect(await page.evaluate(()=>document.elementFromPoint(innerWidth/2,innerHeight/2)?.id)).toBe('map');
+  await page.locator('[data-drawer="layers"]').click();
+  const scale = await page.locator('#cameraScale').textContent();
+  await page.locator('#layersPanel [data-dismiss]').click();
+  await page.locator('#zoomIn').click();
+  await page.locator('[data-drawer="layers"]').click();
+  await expect(page.locator('#cameraScale')).not.toHaveText(scale);
+  await page.locator('#showOrbits').uncheck();
+  await page.locator('#layersPanel [data-dismiss]').click();
+  await page.locator('#focusShip').click();
+  await expect(page.locator('#cameraFeed')).toContainText('3D camera unavailable');
+  await page.locator('#closeCamera').click();
+  await expect(page.locator('#cameraFeed')).toBeHidden();
+  await page.locator('#play').click();
+  await expect(page.locator('#clockMode')).toHaveText('Preview time');
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#apply')).toBeEnabled();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});
