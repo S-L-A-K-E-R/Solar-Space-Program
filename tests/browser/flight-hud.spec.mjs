@@ -40,6 +40,12 @@ test('flight instruments follow the preview and the map camera stays independent
   await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
   await expect(page.locator('#reference')).toHaveValue('Sun');
   await expect(page.locator('#cameraScale')).toHaveText(solarScale);
+  await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
+  await expect(page.locator('#cameraScale')).not.toHaveText(solarScale);
+  await expect(page.locator('#reference')).toHaveValue('Sun');
+  const closeScale = await page.locator('#cameraScale').textContent();
+  await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
+  await expect(page.locator('#cameraScale')).toHaveText(closeScale);
   await expect(page.locator('#trackValue')).toHaveText('090° E');
   await page.locator('[data-drawer="systems"]').click();
   await expect(page.locator('#resourceMetrics')).toContainText(initialFuel);

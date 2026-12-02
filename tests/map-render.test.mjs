@@ -22,15 +22,27 @@ function renderRegression(P,createMap,assert){
  view.top();view.reset('Earth');vessel=[];view.draw(data);
  assert(vessel.length===0,'vessel starts behind camera');
  const centered=()=>{const marker=vessel.at(-1);assert(marker&&Math.abs(marker[0][0]-506)<.001&&Math.abs(marker[0][1]-356)<.001,'vessel marker at screen center')};
- let before=scale;view.centerVessel();centered();assert(scale===before,'local zoom preserved');
+ let before=scale;view.centerVessel();centered();assert(scale===before,'first press preserves local zoom');
+ vessel=[];view.centerVessel();centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press fits vessel surroundings');
+ before=scale;view.centerVessel();assert(scale===before,'third press keeps close-up');
  // After zoom, pan, rotation, and a change of reference, center the preview position.
  const preview={...state,t:t+60,p:P.add(P.position('Earth',t+60),[2e7,-3e7,4e7])};
  view.draw({...data,ref:'Sun',state:preview});view.zoom(.2);view.tilt(137);
  events.pointerdown({clientX:100,clientY:100,button:0,pointerId:1});events.pointermove({clientX:160,clientY:180});events.pointerup({clientX:160,clientY:180});
  before=scale;const angleCount=angles.length;vessel=[];view.centerVessel();centered();
- assert(scale===before,'solar zoom preserved');assert(angles.length===angleCount,'camera rotation not reset');
+ assert(scale===before,'first press preserves solar zoom');assert(angles.length===angleCount,'camera rotation not reset');
+ vessel=[];view.centerVessel();centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press jumps from solar zoom to close-up');
+ // A manual zoom starts a new two-press sequence and an already closer view never zooms out.
+ view.zoom(10);before=scale;view.centerVessel();assert(scale===before,'first press after manual zoom preserves scale');
+ view.centerVessel();assert(Math.abs(scale-100_000/700)<1e-6,'second press after manual zoom restores close-up');
+ view.zoom(.1);before=scale;view.centerVessel();view.centerVessel();assert(scale===before,'close-up never zooms out');
+ // Panning also starts a new sequence, even if the zoom level is already close.
+ view.reset('Earth');view.draw(data);view.centerVessel();
+ events.pointerdown({clientX:100,clientY:100,button:0,pointerId:1});events.pointermove({clientX:160,clientY:180});events.pointerup({clientX:160,clientY:180});
+ before=scale;vessel=[];view.centerVessel();centered();assert(scale===before,'first press after pan preserves scale');
+ view.centerVessel();assert(scale<before,'second press after pan zooms in');
  view.clear();vessel=[];view.centerVessel();assert(vessel.length===0,'no-op after clearing map');
  }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
 }
-test('rear paths are clipped, front paths pick accurately, and vessel centering preserves zoom',()=>renderRegression(P,createMap,(v,m)=>assert.ok(v,m)));
+test('rear paths are clipped, front paths pick accurately, and vessel centering supports a two-press close-up',()=>renderRegression(P,createMap,(v,m)=>assert.ok(v,m)));
 test('starfield wraps continuously at full rotation',()=>{const s={x:.2,y:.3,depth:.8},c={x:0,y:0,scale:1e7,azimuth:0,tilt:0},a=C.starPosition(s,c,800,600),b=C.starPosition(s,{...c,azimuth:2*Math.PI,tilt:2*Math.PI},800,600);assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6)});
