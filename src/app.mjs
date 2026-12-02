@@ -390,6 +390,7 @@ async function toggleView(force){
  }
 }
 $('closeCamera').onclick=()=>toggleView();
+$('centerVessel').onclick=()=>map.centerVessel();
 $('zoomIn').onclick=()=>map.zoom(1/1.35);
 $('zoomOut').onclick=()=>map.zoom(1.35);
 document.querySelector('[data-add-burn]').onclick=()=>addNode();

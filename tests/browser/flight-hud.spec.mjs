@@ -36,6 +36,10 @@ test('flight instruments follow the preview and the map camera stays independent
   await expect(page.locator('#apply')).toBeDisabled();
   await page.locator('#solarOverview').click();
   await expect(page.locator('#reference')).toHaveValue('Sun');
+  const solarScale = await page.locator('#cameraScale').textContent();
+  await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
+  await expect(page.locator('#reference')).toHaveValue('Sun');
+  await expect(page.locator('#cameraScale')).toHaveText(solarScale);
   await expect(page.locator('#trackValue')).toHaveText('090° E');
   await page.locator('[data-drawer="systems"]').click();
   await expect(page.locator('#resourceMetrics')).toContainText(initialFuel);
@@ -59,6 +63,8 @@ test('phone cockpit keeps map gestures, drawers, camera fallback and timeline re
   await expect(page.locator('#cameraScale')).not.toHaveText(scale);
   await page.locator('#showOrbits').uncheck();
   await page.locator('#layersPanel [data-dismiss]').click();
+  await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
+  await expect(page.locator('#cameraFeed')).toBeHidden();
   await page.locator('#focusShip').click();
   await expect(page.locator('#cameraFeed')).toContainText('3D camera unavailable');
   await page.locator('#closeCamera').click();
