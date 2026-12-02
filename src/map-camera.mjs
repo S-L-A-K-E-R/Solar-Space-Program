@@ -3,14 +3,40 @@ function cameraMath(P){
  const TAU=2*Math.PI,wrap=a=>((a%TAU)+TAU)%TAU;
  function basis(azimuth,tilt){const ca=Math.cos(azimuth),sa=Math.sin(azimuth),ct=Math.cos(tilt),st=Math.sin(tilt);return {right:[ca,-sa,0],up:[sa*ct,ca*ct,-st],back:[sa*st,ca*st,ct]}}
  // scale is the radius visible at the target plane on the short screen axis.
- function frame(camera,w,h){const {right,up,back}=basis(camera.azimuth,camera.tilt),focal=Math.min(w,h)/(2*Math.tan(Math.PI/6)),distance=camera.scale/Math.tan(Math.PI/6),eye=P.add(camera.target,P.mul(back,distance)),near=Math.max(.01,distance*1e-6),sx=w/(2*focal),sy=h/(2*focal);
-  const view=p=>{const q=P.sub(p,eye);return [P.dot(q,right),P.dot(q,up),-P.dot(q,back)]};
+ function frame(camera,w,h,minDistance=0){
+  const {right,up,back}=basis(camera.azimuth,camera.tilt);
+  const nominal=camera.scale/Math.tan(Math.PI/6),blend=minDistance*.2;
+  let distance=Math.max(nominal,minDistance);
+  // Match both value and slope where ordinary dolly zoom meets the lens limit.
+  if(blend>0&&Math.abs(nominal-minDistance)<blend){
+   distance=minDistance+(nominal-minDistance+blend)**2/(4*blend);
+  }
+  const focal=Math.min(w,h)*.5*(distance/camera.scale);
+  const eye=P.add(camera.target,P.mul(back,distance)),near=Math.max(.01,distance*1e-6),sx=w/(2*focal),sy=h/(2*focal);
+  function view(p){
+   const x=p[0]-eye[0],y=p[1]-eye[1],z=p[2]-eye[2];
+   return [x*right[0]+y*right[1],x*up[0]+y*up[1]+z*up[2],-(x*back[0]+y*back[1]+z*back[2])];
+  }
   const project=q=>q[2]>=near*(1-1e-9)?[w/2+focal*q[0]/q[2],h/2-focal*q[1]/q[2],q[2]]:null;
   const point=p=>project(view(p));
-  // Liang-Barsky style clipping in camera space, before perspective divide.
+  const outcode=q=>(q[2]<near?1:0)|(q[0]<-q[2]*sx?2:0)|(q[0]>q[2]*sx?4:0)|(q[1]<-q[2]*sy?8:0)|(q[1]>q[2]*sy?16:0);
   const planes=q=>[q[2]-near,q[2]*sx+q[0],q[2]*sx-q[0],q[2]*sy+q[1],q[2]*sy-q[1]];
-  function segment(a,b){const x=view(a),y=view(b),fa=planes(x),fb=planes(y);let lo=0,hi=1;for(let i=0;i<fa.length;i++){if(fa[i]<0&&fb[i]<0)return null;if(fa[i]<0)lo=Math.max(lo,fa[i]/(fa[i]-fb[i]));else if(fb[i]<0)hi=Math.min(hi,fa[i]/(fa[i]-fb[i]));if(lo>hi)return null}const delta=P.sub(y,x),at=u=>P.add(x,P.mul(delta,u)),u=project(at(lo)),v=project(at(hi));return u&&v?{a:u,b:v,lo,hi}:null}
-  return {right,up,back,eye,near,focal,distance,view,point,segment};
+  function segmentView(a,b){
+   const ca=outcode(a),cb=outcode(b);
+   if(ca&cb)return null;
+   if(!(ca|cb))return {a:project(a),b:project(b),lo:0,hi:1};
+   // Only crossing segments need all five clip-plane intersections.
+   const fa=planes(a),fb=planes(b);let lo=0,hi=1;
+   for(let i=0;i<fa.length;i++){
+    if(fa[i]<0)lo=Math.max(lo,fa[i]/(fa[i]-fb[i]));
+    else if(fb[i]<0)hi=Math.min(hi,fa[i]/(fa[i]-fb[i]));
+    if(lo>hi)return null;
+   }
+   const at=u=>project(a.map((v,i)=>v+(b[i]-v)*u)),start=at(lo),end=at(hi);
+   return start&&end?{a:start,b:end,lo,hi}:null;
+  }
+  const segment=(a,b)=>segmentView(view(a),view(b));
+  return {right,up,back,eye,near,focal,distance,view,project,point,segment,segmentView};
  }
  function rotate(camera,dx,dy){camera.azimuth=wrap(camera.azimuth+dx*.007);camera.tilt=wrap(camera.tilt+dy*.007)}
  function pan(camera,dx,dy,w,h){const {right,up}=basis(camera.azimuth,camera.tilt),m=2*camera.scale/Math.min(w,h);camera.target=P.add(camera.target,P.add(P.mul(right,-dx*m),P.mul(up,dy*m)));camera.x+=dx;camera.y+=dy}

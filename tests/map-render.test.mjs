@@ -5,10 +5,14 @@ import {createMap} from '../src/map.mjs';
 import {C} from '../src/celestial-map.mjs';
 function renderRegression(P,createMap,assert){
  const oldDpr=Object.getOwnPropertyDescriptor(globalThis,'devicePixelRatio'),oldRO=Object.getOwnPropertyDescriptor(globalThis,'ResizeObserver');Object.defineProperty(globalThis,'devicePixelRatio',{configurable:true,value:1});Object.defineProperty(globalThis,'ResizeObserver',{configurable:true,value:class{observe(){}}});
+ const frames=new Map();let frameId=0;
+ const oldRAF=Object.getOwnPropertyDescriptor(globalThis,'requestAnimationFrame'),oldCancel=Object.getOwnPropertyDescriptor(globalThis,'cancelAnimationFrame');
+ globalThis.requestAnimationFrame=fn=>{frames.set(++frameId,fn);return frameId};
+ globalThis.cancelAnimationFrame=id=>frames.delete(id);
  try{
- let paths=[],lines=[],picked=[],angles=[],vessel=[],scale,focusStage=0,now=0;
+ let paths=[],lines=[],picked=[],angles=[],vessel=[],scale,focusStage=0,now=0,paints=0;
  const finite=(...a)=>assert(a.every(Number.isFinite),'finite coordinates');
- const ctx={strokeStyle:'',setTransform(){},fillRect:finite,createRadialGradient(){return{addColorStop(){}}},measureText(t){return{width:t.length*6}},fillText(t,x,y){finite(x,y)},setLineDash(){},beginPath(){lines=[]},moveTo:finite,lineTo(x,y){finite(x,y);lines.push([x,y])},stroke(){paths.push({color:this.strokeStyle,lines:[...lines]})},arc:finite,fill(){if(this.fillStyle==='#fff'&&lines.length===3)vessel.push([...lines])},save(){},restore(){},translate:finite,rotate:finite,closePath(){}};
+ const ctx={strokeStyle:'',setTransform(){paints++},fillRect:finite,createRadialGradient(){return{addColorStop(){}}},measureText(t){return{width:t.length*6}},fillText(t,x,y){finite(x,y)},setLineDash(){},beginPath(){lines=[]},moveTo:finite,lineTo(x,y){finite(x,y);lines.push([x,y])},stroke(){paths.push({color:this.strokeStyle,lines:[...lines]})},arc:finite,fill(){if(this.fillStyle==='#fff'&&lines.length===3)vessel.push([...lines])},save(){},restore(){},translate:finite,rotate:finite,closePath(){}};
  const events={},canvas={clientWidth:1000,clientHeight:700,width:0,height:0,getContext:()=>ctx,addEventListener:(k,fn)=>events[k]=fn,setPointerCapture(){},getBoundingClientRect(){return{left:0,top:0}}};
  const t=1795799000,base=P.position('Earth',t),state={t,p:P.add(base,[0,0,3e7]),v:P.velocity('Earth',t),status:'flight',fuel:1,energy:1};
  const makePlan=z=>({points:[{...state,p:P.add(P.position('Earth',t),[-2e6,0,z])},{...state,t:t+60,p:P.add(P.position('Earth',t+60),[2e6,0,z])}],end:t+60,encounters:[]});
@@ -51,8 +55,16 @@ function renderRegression(P,createMap,assert){
  press();assert(scale<before,'second press after pan zooms in');
  view.top();view.reset('Earth');view.draw(data);before=scale;press(true);centered();assert(scale<before,'explicit double-click zooms without an armed first press');
  vessel=[];press(false,450);assert(scale===before&&vessel.length===0,'direct close-up restores the original offscreen view');
- view.clear();vessel=[];press();assert(vessel.length===0,'no-op after clearing map');
- }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
+ const priorPaints=paints;
+ events.pointerdown({clientX:0,clientY:0,button:2,pointerId:1});
+ for(let x=1;x<=14;x++)events.pointermove({clientX:x,clientY:x,pointerId:1});
+ events.pointerup({clientX:14,clientY:14,pointerId:1});
+ assert(frames.size===1&&paints===priorPaints,'input bursts schedule one camera paint');
+ const paint=frames.values().next().value;frames.clear();paint();
+ assert(paints===priorPaints+1&&angles.at(-1)===6,'frame uses the entire drag, including the last movement');
+ events.wheel({deltaY:-5,deltaMode:0,preventDefault(){}});
+ view.clear();vessel=[];press();assert(vessel.length===0,'no-op after clearing map');assert(!frames.size,'returning to base cancels the last wheel paint');
+ }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO],['requestAnimationFrame',oldRAF],['cancelAnimationFrame',oldCancel]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
 }
 test('rear paths are clipped, front paths pick accurately, and vessel close-up restores the planning camera and debounces rapid clicks',()=>renderRegression(P,createMap,(v,m)=>assert.ok(v,m)));
 test('starfield wraps continuously at full rotation',()=>{const s={x:.2,y:.3,depth:.8},c={x:0,y:0,scale:1e7,azimuth:0,tilt:0},a=C.starPosition(s,c,800,600),b=C.starPosition(s,{...c,azimuth:2*Math.PI,tilt:2*Math.PI},800,600);assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6)});

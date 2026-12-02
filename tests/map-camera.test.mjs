@@ -3,3 +3,19 @@ const cam=()=>({target:[0,0,0],scale:100,azimuth:0,tilt:0,x:0,y:0});
 test('perspective rejects rear points and segments; clips crossing and offscreen lines',()=>{const f=M.frame(cam(),800,600);assert.deepEqual(f.point([0,0,0]).slice(0,2),[400,300]);assert.equal(f.point([0,0,200]),null);assert.equal(f.segment([0,0,200],[1,0,300]),null);assert.equal(f.segment([1000,0,0],[2000,0,0]),null);const s=f.segment([0,0,0],[0,0,200]);assert.ok(s&&s.hi<1&&s.b[2]>=f.near*.99999);assert.ok(s.a.every(Number.isFinite)&&s.b.every(Number.isFinite))});
 test('full pitch rotation passes both poles and wraps',()=>{const c=cam();M.rotate(c,0,Math.PI/.007);const f=M.frame(c,800,600);assert.ok(f.eye[2]<0);assert.ok(f.point([0,0,200]));assert.equal(f.point([0,0,-200]),null);M.rotate(c,0,Math.PI/.007);assert.ok(Math.abs(M.frame(c,800,600).eye[2]-Math.sqrt(3)*100)<1e-8)});
 test('world pan moves eye and target together; perspective hit fraction corrected',()=>{const c=cam(),f=M.frame(c,800,600);M.pan(c,100,0,800,600);const g=M.frame(c,800,600);assert.ok(g.eye[0]<f.eye[0]);assert.ok(g.point([0,0,0])[0]>400);assert.equal(M.fraction({a:[0,0,10],b:[1,0,30],lo:0,hi:1},.5),.25)});
+
+test('close optical zoom keeps the eye outside the globe and preserves target-plane scale across the transition',()=>{
+ const minimum=200,tan=Math.tan(Math.PI/6);
+ const at=nominal=>M.frame({...cam(),scale:tan*nominal},800,600,minimum);
+ for(const nominal of [1,100,160,185,200,215,240,300]){
+  const frame=at(nominal),edge=frame.point([tan*nominal,0,0]);
+  assert.ok(frame.distance>=minimum&&frame.distance>=nominal);
+  assert.ok(Math.abs(edge[0]-700)<1e-9,'same metres per pixel at the planning target');
+ }
+ assert.equal(at(1).distance,minimum);assert.equal(at(300).distance,300);
+ for(const boundary of [160,240]){
+  const left=at(boundary).distance-at(boundary-.01).distance;
+  const right=at(boundary+.01).distance-at(boundary).distance;
+  assert.ok(Math.abs(left-right)<1e-5,'zoom speed remains continuous');
+ }
+});

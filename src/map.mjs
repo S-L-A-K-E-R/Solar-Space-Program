@@ -3,6 +3,7 @@ import {C} from './celestial-map.mjs';
 import {M} from './map-camera.mjs';
 import {A} from './manoeuvre.mjs';
 import {planetaryGlobes} from './map-globe.mjs';
+import {globeFootprint} from './globe-surface.mjs';
 // Prefer the current pass when two revolutions or projected branches overlap.
 function pickTime(segments,p,radius=Infinity,previous=null){
  let bestDistance=radius,best=null;
@@ -34,15 +35,42 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  function setVesselFocus(stage){if(vesselFocus===stage)return;vesselFocus=stage;controls.vesselFocus?.(stage)}
  function resetVesselFocus(){planningCamera=null;focusLockedUntil=0;setVesselFocus(0)}
  function manualCameraMove(){if(!planningCamera)setVesselFocus(0)}
- const globes=planetaryGlobes(()=>{if(data)draw(data)});
+ let requestedFrame=null;
+ function requestDraw(){
+  if(!data||requestedFrame!==null)return;
+  requestedFrame=requestAnimationFrame(()=>{requestedFrame=null;if(data)draw(data)});
+ }
+ function cancelDraw(){if(requestedFrame!==null)cancelAnimationFrame(requestedFrame);requestedFrame=null}
+ const globes=planetaryGlobes(requestDraw);
  const stars=Array.from({length:430},(_,i)=>({x:Math.abs((Math.sin(i*127.1)*43758.5453)%1),y:Math.abs((Math.sin(i*311.7)*12345.678)%1),r:.45+(i%5)*.23,depth:.25+(i%4)*.25}));
  function reset(ref){resetVesselFocus();camera.ref=ref;camera.scale=ref==='Sun'?P.AU*4:ref==='Earth'?1.2e7:P.byName[ref].radius*3;camera.x=0;camera.y=0;camera.target=[0,0,0]}
- function draw(d){if(data?.active!==d.active)resetVesselFocus();data=d;if(camera.ref!==d.ref)reset(d.ref);const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}ctx.setTransform(ratio,0,0,ratio,0,0);const frame=M.frame(camera,w,h),rel=(p,t)=>P.sub(p,P.position(d.ref,t)),screen=p=>frame.point(p),inside=q=>q&&q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h;
- const t=d.state.t,originBody=P.position(d.ref,t),start=d.startTime??t,horizon=d.bodyHorizon??7200,occupied=[];
+ function draw(d){
+ cancelDraw();
+ if(data?.active!==d.active)resetVesselFocus();
+ data=d;if(camera.ref!==d.ref)reset(d.ref);
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const ratio=Math.min(devicePixelRatio||1,2);
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ }
+ ctx.setTransform(ratio,0,0,ratio,0,0);
+ const t=d.state.t,originBody=P.position(d.ref,t);
+ const bodies=P.bodies.map(b=>{const position=P.position(b.name,t);return {b,position,center:P.sub(position,originBody)}});
+ // At a planetary pivot, finish zooming with the lens so the eye cannot pass
+ // through the near surface. Keep target-plane scale identical for path picking.
+ let minDistance=0;
+ for(const {b,center} of bodies){
+  const offset=P.len(P.sub(camera.target,center));
+  const proximity=P.clamp(2.5-offset/b.radius,0,1);
+  const weight=proximity*proximity*(3-2*proximity);
+  minDistance=Math.max(minDistance,(offset+2*b.radius)*weight);
+ }
+ const frame=M.frame(camera,w,h,minDistance),rel=(p,t)=>P.sub(p,P.position(d.ref,t)),screen=p=>frame.point(p),inside=q=>q&&q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h;
+ const start=d.startTime??t,horizon=d.bodyHorizon??7200,occupied=[];
  function label(txt,x,y,color){ctx.font='600 13px "Barlow Flight", sans-serif';const width=ctx.measureText(txt).width+5;for(const [dx,dy] of [[8,-9],[8,15],[-width-8,-9],[-width-8,15],[8,-22]]){const rect=[x+dx,y+dy-11,width,15];if(rect[0]<3||rect[1]<3||rect[0]+width>w-3||rect[1]+15>h-3)continue;if(occupied.some(q=>rect[0]<q[0]+q[2]&&rect[0]+rect[2]>q[0]&&rect[1]<q[1]+q[3]&&rect[1]+15>q[1]))continue;occupied.push(rect);ctx.fillStyle='#061019da';ctx.fillRect(rect[0]-2,rect[1]-1,width+2,15);ctx.fillStyle=color;ctx.fillText(txt,x+dx,y+dy);return true}return false}
- function poly(points,color,dash=[],width=1){if(points.length<2)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let last=null;for(let i=1;i<points.length;i++){const seg=frame.segment(points[i-1],points[i]);if(!seg){last=null;continue}const {a,b}=seg;if(!last||Math.hypot(a[0]-last[0],a[1]-last[1])>.01)ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);last=b}ctx.stroke();ctx.setLineDash([])}
+ function poly(points,color,dash=[],width=1){if(points.length<2)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let last=null,previous=frame.view(points[0]);for(let i=1;i<points.length;i++){const next=frame.view(points[i]),seg=frame.segmentView(previous,next);previous=next;if(!seg){last=null;continue}const {a,b}=seg;if(!last||Math.hypot(a[0]-last[0],a[1]-last[1])>.01)ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);last=b}ctx.stroke();ctx.setLineDash([])}
  if(pathRef!==d.ref){pathRef=d.ref;pathCache=new WeakMap()}
- const cameraKey=[w,h,camera.scale,camera.azimuth,camera.tilt,...camera.target].join('|');
+ const cameraKey=[w,h,camera.scale,frame.distance,camera.azimuth,camera.tilt,...camera.target].join('|');
  // A plan's samples are immutable. Reuse its floating-origin vertices across camera
  // moves and its clipped screen segments across time-slider and overlay updates.
  function geometry(points){
@@ -50,10 +78,10 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   if(!entry){entry={world:points.map(s=>rel(s.p,s.t))};pathCache.set(points,entry)}
   if(entry.cameraKey===cameraKey)return entry;
   entry.cameraKey=cameraKey;entry.groups=null;entry.segments=[];
-  let previous=frame.point(entry.world[0]);
+  let previous=frame.view(entry.world[0]);
   for(let i=1;i<points.length;i++){
-   const next=frame.point(entry.world[i]);
-   const seg=inside(previous)&&inside(next)?{a:previous,b:next,lo:0,hi:1}:frame.segment(entry.world[i-1],entry.world[i]);
+   const next=frame.view(entry.world[i]);
+   const seg=frame.segmentView(previous,next);
    if(seg)entry.segments.push({...seg,index:i,t0:points[i-1].t,t1:points[i].t});
    previous=next;
   }
@@ -113,30 +141,47 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  // Paint map discs beneath flight paths so a projected ground track or
  // far-side burn remains readable and pickable on the illuminated surface.
  const bodyLabels=[],centers=[];
- const bodies=P.bodies.map(b=>{const position=P.position(b.name,t);return {b,position,q:screen(P.sub(position,originBody))}}).filter(o=>o.q).sort((a,b)=>b.q[2]-a.q[2]);
+ for(const body of bodies)body.view=frame.view(body.center);
+ bodies.sort((a,b)=>b.view[2]-a.view[2]);
  globes.beginFrame();
- for(const {b,q,position} of bodies){
-  const [x,y,z]=q,r=Math.max(3,Math.min(Math.max(w,h)*4,b.radius*frame.focal/z));
-  if(x+r<0||x-r>w||y+r<0||y-r>h)continue;
-  if((b.name==='Moon'||P.satellites[b.name])&&b.name!==d.ref){
+ for(const {b,view,position} of bodies){
+  const q=frame.project(view),r=Math.max(3,Math.min(Math.max(w,h)*4,b.radius*frame.focal/Math.max(frame.near,view[2])));
+  const footprint=r>=14&&b.name!=='Sun'?globeFootprint(view,b.radius,frame.focal,w,h):null;
+  if(r>=14&&b.name!=='Sun'&&!footprint)continue;
+  if(!footprint&&(!q||q[0]+r<0||q[0]-r>w||q[1]+r<0||q[1]-r>h))continue;
+  if(q&&r<9&&(b.name==='Moon'||P.satellites[b.name])&&b.name!==d.ref){
    const parent=screen(rel(P.position(C.parent(b.name),t),t));
-   if(parent&&Math.hypot(x-parent[0],y-parent[1])<9)continue;
+   if(parent&&Math.hypot(q[0]-parent[0],q[1]-parent[1])<9)continue;
   }
-  if(r>12){
-   const halo=ctx.createRadialGradient(x,y,r*.99,x,y,r*1.065);
-   halo.addColorStop(0,b.color+'72');halo.addColorStop(.28,b.color+'26');halo.addColorStop(1,b.color+'00');
-   ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,r*1.065,0,Math.PI*2);ctx.fill();
-  }
-  const textured=globes.draw(ctx,b.name,x,y,r,camera,frame,t,position,ratio);
+  const textured=footprint&&globes.draw(ctx,b,footprint,frame,t,position,ratio);
+  if(!q)continue; // A near limb can be on screen with its center behind the eye.
+  const [x,y]=q;
   if(!textured){
+   if(r>12){
+    const halo=ctx.createRadialGradient(x,y,r*.99,x,y,r*1.065);
+    halo.addColorStop(0,b.color+'72');halo.addColorStop(.28,b.color+'26');halo.addColorStop(1,b.color+'00');
+    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,r*1.065,0,Math.PI*2);ctx.fill();
+   }
    const shade=ctx.createRadialGradient(x-r*.32,y-r*.38,0,x,y,r);
    shade.addColorStop(0,b.color);shade.addColorStop(.72,b.color+'ca');shade.addColorStop(1,b.name==='Sun'?'#ffaf5e':'#101e2b');
    ctx.fillStyle=shade;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=b.color+(r>12?'9a':'d4');ctx.lineWidth=1;ctx.stroke();
   }
-  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=b.color+(r>12?'9a':'d4');ctx.lineWidth=1;ctx.stroke();
   const overlap=centers.some(c=>Math.hypot(c.x-x,c.y-y)<Math.max(8,c.r+3));
   if(!overlap||b.name===d.ref){
-   const lx=r>30?x+r*.75:x+r,ly=r>30?y-r*.67:y;
+   let lx=x+r,ly=y;
+   if(r>30){
+    if(footprint){
+     // Anchor the callout on the actual tangent, even for an off-axis sphere.
+     const toward=P.unit(P.mul(view,-1)),direction=[.75,.67,0];
+     const tangent=P.unit(P.sub(direction,P.mul(toward,P.dot(direction,toward))));
+     const cosine=b.radius/P.len(view);
+     const normal=P.add(P.mul(toward,cosine),P.mul(tangent,Math.sqrt(1-cosine*cosine)));
+     const edge=frame.project(P.add(view,P.mul(normal,b.radius)));
+     if(!inside(edge))continue;
+     [lx,ly]=edge;
+    }else{lx=x+r*.75;ly=y-r*.67}
+   }
    if(r>30){ctx.strokeStyle=b.color+'b0';ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx+8,ly-8);ctx.lineTo(lx+23,ly-8);ctx.stroke()}
    bodyLabels.push([b.name.toUpperCase(),lx+(r>30?17:0),ly,b.color]);
    centers.push({x,y,r:Math.min(r,22)});
@@ -231,17 +276,54 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   }else setVesselFocus(1);
   draw(data);
  }
- function zoom(factor){if(handleDrag||timeDrag)return;manualCameraMove();camera.scale=P.clamp(camera.scale*factor,MIN_CAMERA_SCALE,P.AU*80);if(data)draw(data)}
- canvas.addEventListener('wheel',e=>{e.preventDefault();if(handleDrag||timeDrag)return;const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);zoom(Math.exp(P.clamp(delta,-1000,1000)*.001))},{passive:false});
- canvas.addEventListener('pointerdown',e=>{if(pointerId!==null||e.isPrimary===false||e.button!==0&&e.button!==2)return;pointerId=e.pointerId;pressOrigin=[e.clientX,e.clientY];const p=mouse(e),k=e.button===0?nearestHandle(p):null;if(k&&controls.begin?.(k.i,k.key,k.sign)){down=null;handleDrag={...k,last:p,origin:p,offset:0,fine:!!e.shiftKey,changedAt:null,lastTick:null};canvas.style&&(canvas.style.cursor='grabbing');canvas.setPointerCapture(e.pointerId);return}
+ function zoom(factor,defer=false){
+  if(handleDrag||timeDrag)return;
+  manualCameraMove();
+  const scale=P.clamp(camera.scale*factor,MIN_CAMERA_SCALE,P.AU*80);
+  if(camera.scale===scale)return;
+  camera.scale=scale;
+  if(defer)requestDraw();else if(data)draw(data);
+ }
+ canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
+  zoom(Math.exp(P.clamp(delta,-1000,1000)*.001),true);
+ },{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(pointerId!==null||e.isPrimary===false||e.button!==0&&e.button!==2)return;if(requestedFrame!==null&&data)draw(data);pointerId=e.pointerId;pressOrigin=[e.clientX,e.clientY];const p=mouse(e),k=e.button===0?nearestHandle(p):null;if(k&&controls.begin?.(k.i,k.key,k.sign)){down=null;handleDrag={...k,last:p,origin:p,offset:0,fine:!!e.shiftKey,changedAt:null,lastTick:null};canvas.style&&(canvas.style.cursor='grabbing');canvas.setPointerCapture(e.pointerId);return}
   const marker=nearestMarker(p);
   if(e.button===0&&!e.shiftKey&&movable(marker)&&controls.beginTime?.(marker.i)){
    down=null;timeDrag={origin:p,time:data.nodes[marker.i].start,moved:false,pending:null};
    if(canvas.style)canvas.style.cursor='grabbing';canvas.setPointerCapture(e.pointerId);return;
   }
   down=[e.clientX,e.clientY];drag=false;rotating=e.button===2||e.shiftKey;canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(pointerId!==null&&e.pointerId!==undefined&&e.pointerId!==pointerId)return;const p=mouse(e);if(timeDrag){queueTime(p);return}if(handleDrag){const k=handleDrag,dx=p[0]-k.last[0],dy=p[1]-k.last[1];k.last=p;k.offset=(p[0]-k.origin[0])*k.u[0]+(p[1]-k.origin[1])*k.u[1];k.fine=!!e.shiftKey;k.changedAt=null;k.lastTick=null;controls.adjust?.((dx*k.u[0]+dy*k.u[1])*(k.fine?.1:1));return}if(!down){const k=nearestHandle(p),marker=nearestMarker(p);if(canvas.style)canvas.style.cursor=k||movable(marker)?'grab':marker?'pointer':'crosshair';canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';return}if(!canvas.clientWidth||!canvas.clientHeight)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;if(rotating){M.rotate(camera,dx,dy);onTilt(Math.round(camera.tilt*180/Math.PI)%360)}else{if(dx||dy)manualCameraMove();M.pan(camera,dx,dy,canvas.clientWidth,canvas.clientHeight)}down=[e.clientX,e.clientY];if(data)draw(data)});
+ canvas.addEventListener('pointermove',e=>{
+  if(pointerId!==null&&e.pointerId!==undefined&&e.pointerId!==pointerId)return;
+  if(down){
+   const dx=e.clientX-down[0],dy=e.clientY-down[1];
+   if(!dx&&!dy)return;
+   if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;
+   if(rotating){
+    M.rotate(camera,dx,dy);
+    onTilt(Math.round(camera.tilt*180/Math.PI)%360);
+   }else{
+    const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+    manualCameraMove();M.pan(camera,dx,dy,w,h);
+   }
+   down=[e.clientX,e.clientY];requestDraw();return;
+  }
+  const p=mouse(e);
+  if(timeDrag){queueTime(p);return}
+  if(handleDrag){
+   const k=handleDrag,dx=p[0]-k.last[0],dy=p[1]-k.last[1];k.last=p;
+   k.offset=(p[0]-k.origin[0])*k.u[0]+(p[1]-k.origin[1])*k.u[1];
+   k.fine=!!e.shiftKey;k.changedAt=null;k.lastTick=null;
+   controls.adjust?.((dx*k.u[0]+dy*k.u[1])*(k.fine?.1:1));return;
+  }
+  const k=nearestHandle(p),marker=nearestMarker(p);
+  if(canvas.style)canvas.style.cursor=k||movable(marker)?'grab':marker?'pointer':'crosshair';
+  canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';
+ });
  function finishHandle(){if(!handleDrag&&!timeDrag)return false;handleDrag=null;timeDrag=null;if(canvas.style)canvas.style.cursor='grab';controls.end?.();return true}
- canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const time=pickTime(hit,p,17);if(time!==null)onNode(time)}down=null});
- function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,centerVessel,update(changes){if(data)draw({...data,...changes})},clear(){resetVesselFocus();data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
+ canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){if(requestedFrame!==null&&data)draw(data);const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const time=pickTime(hit,p,17);if(time!==null)onNode(time)}down=null});
+ function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,centerVessel,update(changes){if(data)draw({...data,...changes})},clear(){cancelDraw();resetVesselFocus();data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
 }
