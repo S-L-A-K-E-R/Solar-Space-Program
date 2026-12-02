@@ -5,7 +5,7 @@ import {mountSpaceCenter,updateSpaceCenter} from './space-center.mjs';
 import {mountEngineering} from './engineering-ui.mjs';
 import {archive} from './archive.mjs';
 import {configured,connect} from './cloud.mjs';
-import {createMap} from './map.mjs';
+import {createMap} from './map.mjs?v=vessel-focus-2';
 import {mountFlightHud, elapsedTime} from './flight-hud.mjs';
 import {A} from './manoeuvre.mjs';
 import {dragPreview,trackSection} from './flight-preview.mjs';
@@ -93,7 +93,7 @@ async function forecastOps(seconds){if(busy)return;cancelPreview();ops.preview=n
 function executeOps(){if(busy||!ops.preview)return;const p=ops.preview;if(p.fingerprint!==JSON.stringify(game)){ops.preview=null;ops.status='Game changed. Recalculate the forecast.';renderOps();return}const losses=p.outcomes.filter(x=>x.status==='destroyed');if(losses.length&&!confirm('Predicted spacecraft loss: '+losses.map(x=>x.name).join(', ')+'. Execute anyway?'))return;try{const result=O.commit(game,p.result,p.target);G.note(result.game,'Mission control advanced fleet to '+new Date(p.target*1000).toISOString());game=result.game;previewCache=null;ops.preview=null;ops.status=save()?'Fleet execution complete.':'Fleet advanced in memory, but saving failed. Export a backup.';top()}catch(e){ops.status=e.message}renderOps()}
 $('operationsHost').addEventListener('change',e=>{if(busy)return;const x=e.target;if(x.id==='opsQuery')ops.query=x.value;if(x.id==='opsFilter')ops.filter=x.value;if(x.id==='opsWindow')ops.window=+x.value;renderOps()});
 $('operationsHost').addEventListener('click',e=>{if(busy)return;const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.opsVessel){game.active=d.opsVessel;ops.preview=null;enterFlight();return}if(d.opsTime){forecastOps(+d.opsTime-game.time);return}switch(d.opsAction){case 'surface':selectPanel('fleet');break;case 'forecast':forecastOps(ops.window);break;case 'next':{const next=O.next(game);if(next)forecastOps(next.t-game.time);break}case 'commit':executeOps();break;case 'discard':ops.preview=null;ops.status='Forecast discarded.';renderOps();break}});
-const map=createMap($('map'),t=>addNode(t),angle=>{$('mapTilt').value=angle},{scale:hud.setScale,select:i=>selectNode(i),begin:beginGizmo,beginTime:i=>beginGizmo(i,'time'),retime:retimeGizmo,adjust:adjustGizmo,end:endGizmo});
+const map=createMap($('map'),t=>addNode(t),angle=>{$('mapTilt').value=angle},{scale:hud.setScale,vesselFocus:stage=>{const b=$('centerVessel');b.dataset.focusStage=String(stage);b.title=['Recenter on vessel · press again for close-up','Vessel centered · press again to zoom in','Vessel close-up · pan or zoom to reset'][stage]},select:i=>selectNode(i),begin:beginGizmo,beginTime:i=>beginGizmo(i,'time'),retime:retimeGizmo,adjust:adjustGizmo,end:endGizmo});
 function enterFlight(){
  map.cancelGesture();lastGizmoChange=null;selectedNode=null;gizmoDrag=null;cancelPreview();clearEdit();previewCache=null;restoreHorizons();
  const f=current();if(!f||f.state.status!=='flight')return;
@@ -390,7 +390,7 @@ async function toggleView(force){
  }
 }
 $('closeCamera').onclick=()=>toggleView();
-$('centerVessel').onclick=()=>map.centerVessel();
+$('centerVessel').onclick=e=>map.centerVessel(e.detail>=2);
 $('zoomIn').onclick=()=>map.zoom(1/1.35);
 $('zoomOut').onclick=()=>map.zoom(1.35);
 document.querySelector('[data-add-burn]').onclick=()=>addNode();

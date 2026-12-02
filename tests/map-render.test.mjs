@@ -35,12 +35,14 @@ function renderRegression(P,createMap,assert){
  // A manual zoom starts a new two-press sequence and an already closer view never zooms out.
  view.zoom(10);before=scale;view.centerVessel();assert(scale===before,'first press after manual zoom preserves scale');
  view.centerVessel();assert(Math.abs(scale-100_000/700)<1e-6,'second press after manual zoom restores close-up');
- view.zoom(.1);before=scale;view.centerVessel();view.centerVessel();assert(scale===before,'close-up never zooms out');
+ view.zoom(.1);before=scale;view.centerVessel();view.centerVessel();centered();assert(Math.abs(scale-before/8)<1e-6,'already close still zooms in eightfold');
+ view.zoom(.001);before=scale;view.centerVessel();view.centerVessel();assert(scale===before,'minimum camera scale is respected');
  // Panning also starts a new sequence, even if the zoom level is already close.
  view.reset('Earth');view.draw(data);view.centerVessel();
  events.pointerdown({clientX:100,clientY:100,button:0,pointerId:1});events.pointermove({clientX:160,clientY:180});events.pointerup({clientX:160,clientY:180});
  before=scale;vessel=[];view.centerVessel();centered();assert(scale===before,'first press after pan preserves scale');
  view.centerVessel();assert(scale<before,'second press after pan zooms in');
+ view.reset('Earth');view.draw(data);before=scale;view.centerVessel(true);centered();assert(scale<before,'explicit double-click zooms without an armed first press');
  view.clear();vessel=[];view.centerVessel();assert(vessel.length===0,'no-op after clearing map');
  }finally{for(const [k,v] of [['devicePixelRatio',oldDpr],['ResizeObserver',oldRO]]){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}}
 }

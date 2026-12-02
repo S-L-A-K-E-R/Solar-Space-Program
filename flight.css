@@ -165,10 +165,11 @@ body.in-flight {
 #flight .rail-key { height: 50px; border-left: 2px solid #60828b; gap: 3px; }
 .rail-key span { font: 600 10px/1.1 var(--hud-label); letter-spacing: .07em; text-transform: uppercase; }
 #flight .rail-key:hover, #flight .hud-tool:hover { border-color: var(--hud-ice); color: #eafffa; }
-#flight .rail-key[aria-expanded="true"], #flight .hud-tool[aria-pressed="true"] {
+#flight .rail-key[aria-expanded="true"], #flight .hud-tool[aria-pressed="true"], #flight #centerVessel[data-focus-stage="1"], #flight #centerVessel[data-focus-stage="2"] {
   border-color: #72cfc9; background: linear-gradient(100deg,#24484c,#10252c); color: var(--hud-ice);
 }
 #flight .rail-key[aria-expanded="true"] { border-left: 3px solid var(--hud-ice); }
+#flight #centerVessel[data-focus-stage="2"] { box-shadow: inset 0 0 0 1px var(--hud-ice); }
 .camera-rail { right: var(--hud-edge); top: 47%; transform: translateY(-30%); gap: 3px; }
 #flight .hud-tool { width: 35px; height: 35px; }
 .zoom-pair { display: grid; margin-top: 5px; gap: 1px; }
