@@ -25,17 +25,19 @@ function pickTime(segments,p,radius=Infinity,previous=null){
 }
 
 // The close-up is at most 50 km in radius and at least 8x closer than the starting view.
-const VESSEL_CLOSEUP_SCALE=50_000,MIN_CAMERA_SCALE=500,VESSEL_ZOOM_FACTOR=8;
+const VESSEL_CLOSEUP_SCALE=50_000,MIN_CAMERA_SCALE=500,VESSEL_ZOOM_FACTOR=8,VESSEL_FOCUS_COOLDOWN=450;
 
 // The map uses floating-origin coordinates, independent of the physics model.
 export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  const ctx=canvas.getContext('2d'),camera={scale:1e7,x:0,y:0,ref:'',azimuth:0,tilt:0,target:[0,0,0]};let data=null,hit=[],down=null,drag=false,rotating=false,markers=[],handles=[],handleDrag=null,timeDrag=null,timeSegments=[],pointerId=null,pressOrigin=null;let pathRef=null,pathCache=new WeakMap(),backdrop=null;const celestial=C.createCache();
- let vesselFocus=0;
+ let vesselFocus=0,planningCamera=null,focusLockedUntil=0;
  function setVesselFocus(stage){if(vesselFocus===stage)return;vesselFocus=stage;controls.vesselFocus?.(stage)}
+ function resetVesselFocus(){planningCamera=null;focusLockedUntil=0;setVesselFocus(0)}
+ function manualCameraMove(){if(!planningCamera)setVesselFocus(0)}
  const globes=planetaryGlobes(()=>{if(data)draw(data)});
  const stars=Array.from({length:430},(_,i)=>({x:Math.abs((Math.sin(i*127.1)*43758.5453)%1),y:Math.abs((Math.sin(i*311.7)*12345.678)%1),r:.45+(i%5)*.23,depth:.25+(i%4)*.25}));
- function reset(ref){setVesselFocus(0);camera.ref=ref;camera.scale=ref==='Sun'?P.AU*4:ref==='Earth'?1.2e7:P.byName[ref].radius*3;camera.x=0;camera.y=0;camera.target=[0,0,0]}
- function draw(d){if(data?.active!==d.active)setVesselFocus(0);data=d;if(camera.ref!==d.ref)reset(d.ref);const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}ctx.setTransform(ratio,0,0,ratio,0,0);const frame=M.frame(camera,w,h),rel=(p,t)=>P.sub(p,P.position(d.ref,t)),screen=p=>frame.point(p),inside=q=>q&&q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h;
+ function reset(ref){resetVesselFocus();camera.ref=ref;camera.scale=ref==='Sun'?P.AU*4:ref==='Earth'?1.2e7:P.byName[ref].radius*3;camera.x=0;camera.y=0;camera.target=[0,0,0]}
+ function draw(d){if(data?.active!==d.active)resetVesselFocus();data=d;if(camera.ref!==d.ref)reset(d.ref);const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}ctx.setTransform(ratio,0,0,ratio,0,0);const frame=M.frame(camera,w,h),rel=(p,t)=>P.sub(p,P.position(d.ref,t)),screen=p=>frame.point(p),inside=q=>q&&q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h;
  const t=d.state.t,originBody=P.position(d.ref,t),start=d.startTime??t,horizon=d.bodyHorizon??7200,occupied=[];
  function label(txt,x,y,color){ctx.font='600 13px "Barlow Flight", sans-serif';const width=ctx.measureText(txt).width+5;for(const [dx,dy] of [[8,-9],[8,15],[-width-8,-9],[-width-8,15],[8,-22]]){const rect=[x+dx,y+dy-11,width,15];if(rect[0]<3||rect[1]<3||rect[0]+width>w-3||rect[1]+15>h-3)continue;if(occupied.some(q=>rect[0]<q[0]+q[2]&&rect[0]+rect[2]>q[0]&&rect[1]<q[1]+q[3]&&rect[1]+15>q[1]))continue;occupied.push(rect);ctx.fillStyle='#061019da';ctx.fillRect(rect[0]-2,rect[1]-1,width+2,15);ctx.fillStyle=color;ctx.fillText(txt,x+dx,y+dy);return true}return false}
  function poly(points,color,dash=[],width=1){if(points.length<2)return;ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();let last=null;for(let i=1;i<points.length;i++){const seg=frame.segment(points[i-1],points[i]);if(!seg){last=null;continue}const {a,b}=seg;if(!last||Math.hypot(a[0]-last[0],a[1]-last[1])>.01)ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);last=b}ctx.stroke();ctx.setLineDash([])}
@@ -205,18 +207,31 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   timeDrag.pending=null;
   if(t!==null&&t!==timeDrag.time){timeDrag.time=t;controls.retime(t)}
  }
- // A real double-click can request the close-up explicitly, even if a redraw reset the focus stage.
- function centerVessel(closeup=false){
-  if(!data||handleDrag||timeDrag)return;
+ // Keep the first two presses responsive; debounce only the large zoom transitions.
+ function centerVessel(closeup=false,now=performance.now()){
+  if(!data||handleDrag||timeDrag||now<focusLockedUntil)return;
+  if(planningCamera){
+   Object.assign(camera,planningCamera);
+   planningCamera=null;
+   focusLockedUntil=now+VESSEL_FOCUS_COOLDOWN;
+   setVesselFocus(1);
+   onTilt(Math.round(camera.tilt*180/Math.PI)%360);
+   draw(data);
+   return;
+  }
+  const entering=closeup||vesselFocus===1;
+  // Save the exact view immediately before forcing a close-up, including its world target.
+  if(entering)planningCamera={...camera,target:[...camera.target]};
   camera.target=P.sub(data.state.p,P.position(data.ref,data.state.t));
   camera.x=0;camera.y=0;
-  if(vesselFocus!==2&&(closeup||vesselFocus===1)){
+  if(entering){
    camera.scale=Math.max(MIN_CAMERA_SCALE,Math.min(VESSEL_CLOSEUP_SCALE,camera.scale/VESSEL_ZOOM_FACTOR));
+   focusLockedUntil=now+VESSEL_FOCUS_COOLDOWN;
    setVesselFocus(2);
-  }else if(vesselFocus===0)setVesselFocus(1);
+  }else setVesselFocus(1);
   draw(data);
  }
- function zoom(factor){if(handleDrag||timeDrag)return;setVesselFocus(0);camera.scale=P.clamp(camera.scale*factor,MIN_CAMERA_SCALE,P.AU*80);if(data)draw(data)}
+ function zoom(factor){if(handleDrag||timeDrag)return;manualCameraMove();camera.scale=P.clamp(camera.scale*factor,MIN_CAMERA_SCALE,P.AU*80);if(data)draw(data)}
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(handleDrag||timeDrag)return;const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);zoom(Math.exp(P.clamp(delta,-1000,1000)*.001))},{passive:false});
  canvas.addEventListener('pointerdown',e=>{if(pointerId!==null||e.isPrimary===false||e.button!==0&&e.button!==2)return;pointerId=e.pointerId;pressOrigin=[e.clientX,e.clientY];const p=mouse(e),k=e.button===0?nearestHandle(p):null;if(k&&controls.begin?.(k.i,k.key,k.sign)){down=null;handleDrag={...k,last:p,origin:p,offset:0,fine:!!e.shiftKey,changedAt:null,lastTick:null};canvas.style&&(canvas.style.cursor='grabbing');canvas.setPointerCapture(e.pointerId);return}
   const marker=nearestMarker(p);
@@ -225,8 +240,8 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    if(canvas.style)canvas.style.cursor='grabbing';canvas.setPointerCapture(e.pointerId);return;
   }
   down=[e.clientX,e.clientY];drag=false;rotating=e.button===2||e.shiftKey;canvas.setPointerCapture(e.pointerId)});
- canvas.addEventListener('pointermove',e=>{if(pointerId!==null&&e.pointerId!==undefined&&e.pointerId!==pointerId)return;const p=mouse(e);if(timeDrag){queueTime(p);return}if(handleDrag){const k=handleDrag,dx=p[0]-k.last[0],dy=p[1]-k.last[1];k.last=p;k.offset=(p[0]-k.origin[0])*k.u[0]+(p[1]-k.origin[1])*k.u[1];k.fine=!!e.shiftKey;k.changedAt=null;k.lastTick=null;controls.adjust?.((dx*k.u[0]+dy*k.u[1])*(k.fine?.1:1));return}if(!down){const k=nearestHandle(p),marker=nearestMarker(p);if(canvas.style)canvas.style.cursor=k||movable(marker)?'grab':marker?'pointer':'crosshair';canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';return}if(!canvas.clientWidth||!canvas.clientHeight)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;if(rotating){M.rotate(camera,dx,dy);onTilt(Math.round(camera.tilt*180/Math.PI)%360)}else{if(dx||dy)setVesselFocus(0);M.pan(camera,dx,dy,canvas.clientWidth,canvas.clientHeight)}down=[e.clientX,e.clientY];if(data)draw(data)});
+ canvas.addEventListener('pointermove',e=>{if(pointerId!==null&&e.pointerId!==undefined&&e.pointerId!==pointerId)return;const p=mouse(e);if(timeDrag){queueTime(p);return}if(handleDrag){const k=handleDrag,dx=p[0]-k.last[0],dy=p[1]-k.last[1];k.last=p;k.offset=(p[0]-k.origin[0])*k.u[0]+(p[1]-k.origin[1])*k.u[1];k.fine=!!e.shiftKey;k.changedAt=null;k.lastTick=null;controls.adjust?.((dx*k.u[0]+dy*k.u[1])*(k.fine?.1:1));return}if(!down){const k=nearestHandle(p),marker=nearestMarker(p);if(canvas.style)canvas.style.cursor=k||movable(marker)?'grab':marker?'pointer':'crosshair';canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';return}if(!canvas.clientWidth||!canvas.clientHeight)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;if(rotating){M.rotate(camera,dx,dy);onTilt(Math.round(camera.tilt*180/Math.PI)%360)}else{if(dx||dy)manualCameraMove();M.pan(camera,dx,dy,canvas.clientWidth,canvas.clientHeight)}down=[e.clientX,e.clientY];if(data)draw(data)});
  function finishHandle(){if(!handleDrag&&!timeDrag)return false;handleDrag=null;timeDrag=null;if(canvas.style)canvas.style.cursor='grab';controls.end?.();return true}
  canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const time=pickTime(hit,p,17);if(time!==null)onNode(time)}down=null});
- function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,centerVessel,update(changes){if(data)draw({...data,...changes})},clear(){setVesselFocus(0);data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
+ function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,centerVessel,update(changes){if(data)draw({...data,...changes})},clear(){resetVesselFocus();data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
 }

@@ -44,16 +44,24 @@ test('flight instruments follow the preview and the map camera stays independent
   await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
   await expect(page.locator('#cameraScale')).not.toHaveText(solarScale);
   await expect(page.locator('#reference')).toHaveValue('Sun');
-  const closeScale = await page.locator('#cameraScale').textContent();
-  await page.getByRole('button',{name:'Recenter on vessel',exact:true}).click();
-  await expect(page.locator('#cameraScale')).toHaveText(closeScale);
   await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
+  await page.locator('#zoomIn').click();
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
+  // The return action restores the pre-close-up scale even after manual inspection.
+  await page.waitForTimeout(500);
+  await page.locator('#centerVessel').click();
+  await expect(page.locator('#cameraScale')).toHaveText(solarScale);
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','1');
+  await page.waitForTimeout(500);
   await page.locator('#zoomIn').click();
   const nearerScale = await page.locator('#cameraScale').textContent();
   await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','0');
   await page.locator('#centerVessel').dblclick();
   await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
   await expect(page.locator('#cameraScale')).not.toHaveText(nearerScale);
+  await page.waitForTimeout(500);
+  await page.locator('#centerVessel').click();
+  await expect(page.locator('#cameraScale')).toHaveText(nearerScale);
   await expect(page.locator('#trackValue')).toHaveText('090° E');
   await page.locator('[data-drawer="systems"]').click();
   await expect(page.locator('#resourceMetrics')).toContainText(initialFuel);
