@@ -2,7 +2,7 @@ import {P} from './physics.mjs';
 import {C} from './celestial-map.mjs';
 import {M} from './map-camera.mjs';
 import {A} from './manoeuvre.mjs';
-import {earthGlobe} from './map-globe.mjs';
+import {planetaryGlobes} from './map-globe.mjs';
 // Prefer the current pass when two revolutions or projected branches overlap.
 function pickTime(segments,p,radius=Infinity,previous=null){
  let bestDistance=radius,best=null;
@@ -27,7 +27,7 @@ function pickTime(segments,p,radius=Infinity,previous=null){
 // The map uses floating-origin coordinates, independent of the physics model.
 export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  const ctx=canvas.getContext('2d'),camera={scale:1e7,x:0,y:0,ref:'',azimuth:0,tilt:0,target:[0,0,0]};let data=null,hit=[],down=null,drag=false,rotating=false,markers=[],handles=[],handleDrag=null,timeDrag=null,timeSegments=[],pointerId=null,pressOrigin=null;let pathRef=null,pathCache=new WeakMap(),backdrop=null;const celestial=C.createCache();
- const earth=earthGlobe(()=>{backdrop=null;if(data)draw(data)});
+ const globes=planetaryGlobes(()=>{if(data)draw(data)});
  const stars=Array.from({length:430},(_,i)=>({x:Math.abs((Math.sin(i*127.1)*43758.5453)%1),y:Math.abs((Math.sin(i*311.7)*12345.678)%1),r:.45+(i%5)*.23,depth:.25+(i%4)*.25}));
  function reset(ref){camera.ref=ref;camera.scale=ref==='Sun'?P.AU*4:ref==='Earth'?1.2e7:P.byName[ref].radius*3;camera.x=0;camera.y=0;camera.target=[0,0,0]}
  function draw(d){data=d;if(camera.ref!==d.ref)reset(d.ref);const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}ctx.setTransform(ratio,0,0,ratio,0,0);const frame=M.frame(camera,w,h),rel=(p,t)=>P.sub(p,P.position(d.ref,t)),screen=p=>frame.point(p),inside=q=>q&&q[0]>=0&&q[0]<=w&&q[1]>=0&&q[1]<=h;
@@ -106,8 +106,9 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  // Paint map discs beneath flight paths so a projected ground track or
  // far-side burn remains readable and pickable on the illuminated surface.
  const bodyLabels=[],centers=[];
- const bodies=P.bodies.map(b=>({b,q:screen(rel(P.position(b.name,t),t))})).filter(o=>o.q).sort((a,b)=>b.q[2]-a.q[2]);
- for(const {b,q} of bodies){
+ const bodies=P.bodies.map(b=>{const position=P.position(b.name,t);return {b,position,q:screen(P.sub(position,originBody))}}).filter(o=>o.q).sort((a,b)=>b.q[2]-a.q[2]);
+ globes.beginFrame();
+ for(const {b,q,position} of bodies){
   const [x,y,z]=q,r=Math.max(3,Math.min(Math.max(w,h)*4,b.radius*frame.focal/z));
   if(x+r<0||x-r>w||y+r<0||y-r>h)continue;
   if((b.name==='Moon'||P.satellites[b.name])&&b.name!==d.ref){
@@ -119,7 +120,7 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    halo.addColorStop(0,b.color+'72');halo.addColorStop(.28,b.color+'26');halo.addColorStop(1,b.color+'00');
    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,r*1.065,0,Math.PI*2);ctx.fill();
   }
-  const textured=b.name==='Earth'&&earth.draw(ctx,x,y,r,camera,frame,t);
+  const textured=globes.draw(ctx,b.name,x,y,r,camera,frame,t,position,ratio);
   if(!textured){
    const shade=ctx.createRadialGradient(x-r*.32,y-r*.38,0,x,y,r);
    shade.addColorStop(0,b.color);shade.addColorStop(.72,b.color+'ca');shade.addColorStop(1,b.name==='Sun'?'#ffaf5e':'#101e2b');
@@ -134,6 +135,7 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    centers.push({x,y,r:Math.min(r,22)});
   }
  }
+ globes.endFrame();
  for(const v of d.otherPlans||[])if(v.plan)strokeTrajectory(geometry(v.plan.points),[],['#8294b37a'],[4,5]);
  const colors=['#ffb75e','#bd9aff','#83d6ff','#f6e487','#f297b6'];
  const starts=d.nodes.map(n=>n.start).sort((a,b)=>a-b);
@@ -210,5 +212,5 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  canvas.addEventListener('pointermove',e=>{if(pointerId!==null&&e.pointerId!==undefined&&e.pointerId!==pointerId)return;const p=mouse(e);if(timeDrag){queueTime(p);return}if(handleDrag){const k=handleDrag,dx=p[0]-k.last[0],dy=p[1]-k.last[1];k.last=p;k.offset=(p[0]-k.origin[0])*k.u[0]+(p[1]-k.origin[1])*k.u[1];k.fine=!!e.shiftKey;k.changedAt=null;k.lastTick=null;controls.adjust?.((dx*k.u[0]+dy*k.u[1])*(k.fine?.1:1));return}if(!down){const k=nearestHandle(p),marker=nearestMarker(p);if(canvas.style)canvas.style.cursor=k||movable(marker)?'grab':marker?'pointer':'crosshair';canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';return}if(!canvas.clientWidth||!canvas.clientHeight)return;const dx=e.clientX-down[0],dy=e.clientY-down[1];if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;if(rotating){M.rotate(camera,dx,dy);onTilt(Math.round(camera.tilt*180/Math.PI)%360)}else M.pan(camera,dx,dy,canvas.clientWidth,canvas.clientHeight);down=[e.clientX,e.clientY];if(data)draw(data)});
  function finishHandle(){if(!handleDrag&&!timeDrag)return false;handleDrag=null;timeDrag=null;if(canvas.style)canvas.style.cursor='grab';controls.end?.();return true}
  canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const time=pickTime(hit,p,17);if(time!==null)onNode(time)}down=null});
- function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,update(changes){if(data)draw({...data,...changes})},clear(){data=null;backdrop=null;earth.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
+ function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,update(changes){if(data)draw({...data,...changes})},clear(){data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
 }

@@ -47,6 +47,10 @@ Targeted fixes to local recovery, save validation, limits, duplicate active cont
 ## 0.9.2: flight reliability and release testing
 Stable-coast performance, bounded secondary previews, launch cost estimates, trainer blueprint, cross-tab stale-save protection, multi-browser smoke tests and numerical/mission regression scenarios. See [validation notes](V0.9.2.md).
 
+## 0.9.5 — Photographic planets and moons
+
+The flight map renders all eight planets and nine moons with spacecraft or telescope imagery, simulation-time rotation and Sun-directed lighting. [Release notes and gallery](V0.9.5.md)
+
 ## 1.0: polish and stabilization (in progress)
 User feedback, end-to-end gameplay review, deeper balancing, accessibility and performance measurements. No claim of finished production readiness until tested.
 

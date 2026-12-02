@@ -1,6 +1,8 @@
 # Solar Explorers
 
-**Alpha 0.9.2 — flight reliability and release testing.**
+**Alpha 0.9.5 — Photographic planets and moons.**
+
+[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.5 release notes](docs/V0.9.5.md) · [Imagery credits](assets/flight/CREDITS.md)
 
 See [v0.9.2 validation notes](docs/V0.9.2.md).
 
@@ -25,6 +27,12 @@ See [version 0.2 release notes](docs/V0.2.md) for detailed features, controls an
 Solar Explorers is a browser game centered on planning, simulating and executing spacecraft manoeuvres, inspired by the flight planner in CODEX Galaxy. No server is needed for local play.
 
 ## Gameplay previews
+
+### Planets and moons
+
+![Eight planets and nine moons rendered with the flight map’s textures and lighting](docs/media/planetary-globes.webp)
+
+Choose a body from **Orbital map** in flight. Its surface turns with preview time, and the position of the Sun sets the boundary between day and night.
 
 ### Orbital flight deck
 
@@ -98,7 +106,7 @@ docs/                   model assumptions and development roadmap
 To host the static game, enable **Settings → Pages → Deploy from a branch → main / root**. Alternatively use a local HTTP server. The regression workflow does not deploy or change visibility.
 
 ## Data
-Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). The flight deck uses NASA Blue Marble imagery and locally bundled fonts. [Flight asset credits](assets/flight/CREDITS.md).
+Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). The flight deck uses NASA, ESA/Hubble, JAXA and USGS imagery and locally bundled fonts. [Flight asset credits](assets/flight/CREDITS.md).
 
 ### Celestial map
 Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).
