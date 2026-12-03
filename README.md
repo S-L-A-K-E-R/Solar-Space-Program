@@ -5,8 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://s-l-a-k-e-r.github.io/Solar-Space-Program/"><strong>▶ PLAY NOW</strong></a>
-  · <a href="https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases/latest">Latest release</a>
+  <a href="https://s-l-a-k-e-r.github.io/Solar-Space-Program/">
+    <img src="docs/media/play-now.webp" alt="Play now — launch Solar Space Program in your browser" width="820" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases/latest">Latest release</a>
   · <a href="docs/README.md">Game manual</a>
   · <a href="https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases">Release history</a>
 </p>
