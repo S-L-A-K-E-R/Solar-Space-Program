@@ -29,10 +29,10 @@ function renderRegression(P,createMap,assert){
  let before=scale;press();centered();assert(scale===before,'first press preserves local zoom');
  vessel=[];press(true);centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press fits vessel surroundings');
  const close=scale;for(let i=0;i<4;i++)press(true,50);press(true,49);assert(scale===close&&focusStage===2,'rapid extra clicks ignored through 249ms');
- // Inspect nearby space; neither panning, zooming nor rotating discards the saved planning camera.
+ // Inspect nearby space; either drag rotates the locked camera, and zooming preserves the lock.
  view.zoom(.5);view.tilt(137);
  events.pointerdown({clientX:100,clientY:100,button:0,pointerId:1});events.pointermove({clientX:160,clientY:180});events.pointerup({clientX:160,clientY:180});
- assert(focusStage===2,'manual inspection retains return camera');
+ centered();assert(focusStage===2&&angles.at(-1)!==0,'manual inspection retains the locked pivot and return camera');
  vessel=[];press(false,1);centered();assert(scale===before&&angles.at(-1)===0&&focusStage===1,'third press at 250ms restores target, zoom and rotation');
  press(true,249);assert(scale===before,'return transition also ignores rapid clicks');
  // After zoom, pan, rotation, and a change of reference, center the preview position.
@@ -43,6 +43,32 @@ function renderRegression(P,createMap,assert){
  assert(scale===before,'first press preserves solar zoom');assert(angles.length===angleCount,'camera rotation not reset');
  vessel=[];press();centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press jumps from solar zoom to close-up');
  press(false,450);assert(scale===before,'solar planning zoom restored');
+ // A moving preview stays centered in both Earth and Sun references.
+ for(const ref of ['Earth','Sun']){
+  view.top();view.reset(ref);view.draw({...data,ref});if(ref==='Sun')view.zoom(.00002);press();
+  const moved={...state,t:t+120,p:P.add(P.position('Earth',t+120),[4e6,-3e6,3e7])};
+  vessel=[];view.draw({...data,ref,state:moved});
+  const marker=vessel.at(-1);
+  assert(!marker||Math.hypot(marker[0][0]-506,marker[0][1]-356)>1,'first press does not follow');
+  view.draw({...data,ref,state});before=scale;press();
+  const followScale=scale;vessel=[];view.draw({...data,ref,state:moved});centered();
+  assert(scale===followScale&&focusStage===2,'time advance follows without changing zoom');
+  view.zoom(.5);view.tilt(137);vessel=[];view.draw({...data,ref,state:moved});centered();
+  const rotated=angles.at(-1);
+  events.pointerdown({clientX:100,clientY:100,button:2,pointerId:1});
+  events.pointermove({clientX:140,clientY:180,pointerId:1});
+  events.pointerup({clientX:140,clientY:180,pointerId:1});
+  vessel=[];view.draw({...data,ref,state:moved});centered();
+  assert(angles.at(-1)!==rotated&&focusStage===2,'right drag rotates while following');
+  vessel=[];press(false,250);assert(scale===before&&angles.at(-1)===0&&focusStage===1,'third press restores the original planning camera after movement');
+  const restored=vessel.at(-1);
+  assert(!restored||Math.hypot(restored[0][0]-506,restored[0][1]-356)>1,'restored view is not following');
+ }
+ // Selecting a planet, even the current reference, releases the lock.
+ view.top();view.reset('Earth');view.draw(data);press();press();
+ view.reset('Earth');view.draw(data);assert(focusStage===0,'reset to current planet releases tracking');
+ press();press();view.draw({...data,ref:'Mars'});assert(focusStage===0,'changing reference releases tracking');
+ press();press();view.draw({...data,ref:'Mars',active:'another'});assert(focusStage===0,'switching vessels releases tracking');
  // A real Earth orbit uses the local trailing view even in the Sun reference.
  const radius=P.byName.Earth.radius+250000;
  const orbitState={...state,p:P.add(base,[radius,0,0]),v:P.add(P.velocity('Earth',t),[0,Math.sqrt(P.byName.Earth.mu/radius),0])};

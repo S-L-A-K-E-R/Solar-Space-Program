@@ -55,6 +55,10 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);
  const t=d.state.t,originBody=P.position(d.ref,t);
+ // The saved planning camera also marks an active vessel lock. Follow the
+ // displayed (possibly previewed) position in the current floating origin.
+ // Only the pivot moves; keep the user's zoom and rotation untouched.
+ if(planningCamera)camera.target=P.sub(d.state.p,originBody);
  const bodies=P.bodies.map(b=>{const position=P.position(b.name,t);return {b,position,center:P.sub(position,originBody)}});
  // At a planetary pivot, finish zooming with the lens so the eye cannot pass
  // through the near surface. Keep target-plane scale identical for path picking.
@@ -307,7 +311,8 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    const dx=e.clientX-down[0],dy=e.clientY-down[1];
    if(!dx&&!dy)return;
    if(Math.hypot(e.clientX-pressOrigin[0],e.clientY-pressOrigin[1])>3)drag=true;
-   if(rotating){
+   // A locked pivot cannot be panned away. Either drag orbits it instead.
+   if(rotating||planningCamera){
     M.rotate(camera,dx,dy);
     onTilt(Math.round(camera.tilt*180/Math.PI)%360);
    }else{
