@@ -56,3 +56,7 @@ User feedback, end-to-end gameplay review, deeper balancing, accessibility and p
 
 ## Quality gates
 Unit + browser tests for save/load, launch, burns, fleet synchronization, resource exhaustion, contract reward idempotence, landing and crash detection. Compare trajectories to reference ephemerides; profile worst-case prediction and rendering on representative hardware. Keep physics independent of UI; avoid fake completion flags.
+
+## 0.9.6 — Vessel tracking and camera refinement
+
+Implemented: active-vessel recentering, close-up tracking during simulation, planning-view restoration, shorter focus cooldown, synchronized planetary surfaces and adaptive close-up detail. See [release notes](V0.9.6.md).

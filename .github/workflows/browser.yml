@@ -19,10 +19,10 @@ jobs:
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }}
 
-  publish-v095:
-    name: Publish v0.9.5
+  publish-v096:
+    name: Publish v0.9.6
     needs: browser
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v0.9.5'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release v0.9.6'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -38,6 +38,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.9.5 >/dev/null 2>&1; then exit 0; fi
-          gh release create v0.9.5 --target "$GITHUB_SHA" \
-            --title 'v0.9.5 — Photographic planets and moons' --notes-file docs/V0.9.5.md
+          if gh release view v0.9.6 >/dev/null 2>&1; then exit 0; fi
+          gh release create v0.9.6 --target "$GITHUB_SHA" \
+            --title 'v0.9.6 — Vessel tracking and camera refinement' --notes-file docs/V0.9.6.md

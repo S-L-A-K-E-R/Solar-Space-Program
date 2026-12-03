@@ -1,12 +1,10 @@
 # Solar Explorers
 
-**Alpha 0.9.5 — Photographic planets and moons.**
+**Alpha 0.9.6 — Vessel tracking and camera refinement.**
 
-[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.5 release notes](docs/V0.9.5.md) · [Imagery credits](assets/flight/CREDITS.md)
+[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.6 release notes](docs/V0.9.6.md) · [Imagery credits](assets/flight/CREDITS.md)
 
-## Unreleased — Latest features since v0.9.5
-
-> **Development build (main)** — These changes are available in the source branch but are not part of the published v0.9.5 release.
+## What's new in v0.9.6
 
 ### Flight camera and vessel tracking
 
@@ -21,9 +19,11 @@
 - Improve close-range image sharpness and adapt rendering quality to the available frame budget.
 - Add regression coverage for camera tracking, close-up framing and globe rendering.
 
-[View all changes since v0.9.5](https://github.com/S-L-A-K-E-R/Solar-Space-Program/compare/v0.9.5...main) · [Latest published release](https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases/tag/v0.9.5)
+[View all changes since v0.9.5](https://github.com/S-L-A-K-E-R/Solar-Space-Program/compare/v0.9.5...main) · [All published releases](https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases)
 
 ## Previous release notes
+
+See [v0.9.5 release notes](docs/V0.9.5.md).
 
 See [v0.9.2 validation notes](docs/V0.9.2.md).
 
