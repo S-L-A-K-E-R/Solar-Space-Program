@@ -1,145 +1,73 @@
-# Solar Explorers
+# Solar Space Program
 
-**Alpha 0.9.6 — Vessel tracking and camera refinement.**
+<p align="center">
+  <strong>Build your spacecraft. Master the orbits. Explore the Solar System.</strong>
+</p>
 
-[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.6 release notes](docs/V0.9.6.md) · [Licence](LICENSE) · [Credits and scientific sources](CREDITS.md) · [Imagery credits](assets/flight/CREDITS.md)
+<p align="center">
+  <a href="https://s-l-a-k-e-r.github.io/Solar-Space-Program/"><strong>▶ PLAY NOW</strong></a>
+  · <a href="https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases/latest">Latest release</a>
+  · <a href="docs/README.md">Game manual</a>
+  · <a href="https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases">Release history</a>
+</p>
 
-## What's new in v0.9.6
+<p align="center">
+  <sub>Free to play · Browser-based · Single-player · In active alpha development</sub>
+</p>
 
-### Flight camera and vessel tracking
+![Orbital flight deck: a spacecraft planning its next burn above Earth](docs/media/flight-deck.webp)
 
-- Recenter the orbital map on the active spacecraft without losing the current zoom or viewing angle.
-- Press the vessel-focus control again to zoom in and follow the moving spacecraft during timeline playback and simulation. Rotate the camera freely while tracking.
-- Press again to restore the previous planning view; selecting another reference body or vessel cancels tracking.
-- Improved close-up framing near planetary surfaces and reduced the focus transition cooldown from 450 ms to 250 ms.
+## Your space agency. Your next frontier.
 
-### Planetary rendering
+Solar Space Program is a spaceflight simulation and management sandbox where you design spacecraft, plan interplanetary missions and grow a space agency of your own.
 
-- Keep planetary textures and lighting synchronized with camera movement and simulation time, reducing visible lag during rotation and zoom.
-- Improve close-range image sharpness and adapt rendering quality to the available frame budget.
-- Add regression coverage for camera tracking, close-up framing and globe rendering.
+From your first Earth orbit to a network of distant outposts, every mission is yours to design. Experiment with gravity, fuel, trajectories and timing in a Solar System inspired by real astronomical data.
 
-[View all changes since v0.9.5](https://github.com/S-L-A-K-E-R/Solar-Space-Program/compare/v0.9.5...main) · [All published releases](https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases)
+Play directly in your browser — no installation or account required for local play.
 
-## Previous release notes
+## Explore our Solar System
 
-See [v0.9.5 release notes](docs/V0.9.5.md).
+![Eight planets and nine moons rendered in the game's flight map](docs/media/planetary-globes.webp)
 
-See [v0.9.2 validation notes](docs/V0.9.2.md).
+Explore **eight planets and nine moons**, brought to life with photographic textures derived from real space missions and observations. Watch worlds rotate, see their illuminated hemispheres change with the Sun, and switch between local orbital views and the wider Solar System.
 
-See [v0.9.1 stability notes, test instructions and remaining release gates](docs/V0.9.1.md).
+## Build, fly, discover
 
-See [v0.9 release notes and infrastructure guide](docs/V0.9.md).
+| | |
+| --- | --- |
+| **Design your spacecraft** | Assemble modular vehicles in a 3D hangar, configure engines, tanks, scientific instruments and up to four stages. |
+| **Master orbital mechanics** | Plan finite burns, manipulate six-axis manoeuvre nodes, preview trajectories and follow your spacecraft with a tracking camera. |
+| **Run your own space agency** | Accept contracts, launch satellites, carry cargo, collect samples and unlock research and new facilities. |
+| **Command a fleet** | Coordinate multiple spacecraft, monitor fuel and electrical power, forecast upcoming events and build communication relay networks. |
+| **Expand beyond Earth** | Establish planetary depots, construct facilities, produce resources and organize local cargo and refuelling operations. |
+| **Make the space center your own** | Navigate a living 3D campus with changing sunlight, facility views and an unlockable deep-space antenna. |
 
-See [v0.8 release notes and mission control guide](docs/V0.8.md).
+[Watch the manoeuvre planning demo](docs/media/node_manipulation.webp) · [Watch the early gameplay overview](docs/media/overview_0.6.webp)
 
-See [v0.7 release notes and model assumptions](docs/V0.7.md).
+## Choose how you play
 
-See [v0.6 release notes](docs/V0.6.md).
+| Career | Creative |
+| --- | --- |
+| Start with a budget, complete contracts, earn credits and unlock technology as your agency grows. | Experiment freely with unlimited construction, orbital transfers and ambitious spacecraft designs. |
 
-See [v0.5 release notes and building guide](docs/V0.5.md).
+Keep multiple expeditions, create checkpoints and export your saves locally. Optional cloud backups are available when configured.
 
-See [v0.4 release notes and cloud setup](docs/V0.4.md).
+## Mission resources
 
-See [v0.3 release notes](docs/V0.3.md) for contracts, science, relay routing and surface operations.
+| | |
+| --- | --- |
+| [Player handbook](docs/PLAYER_GUIDE.md) | Your first launch, flight controls and mission workflow |
+| [Game manual](docs/README.md) | Advanced guides organized by gameplay system |
+| [Development roadmap](docs/ROADMAP.md) | What is implemented and what remains planned |
+| [Developer guide](docs/DEVELOPMENT.md) | Local setup, architecture, testing and hosting |
+| [GitHub Releases](https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases) | Complete version history and downloadable snapshots |
 
-See [version 0.2 release notes](docs/V0.2.md) for detailed features, controls and limits.
+## An independent space simulation
 
-Solar Explorers is a browser game centered on planning, simulating and executing spacecraft manoeuvres, inspired by the flight planner in CODEX Galaxy. No server is needed for local play.
+Built around simplified orbital physics, with scientific data and imagery from NASA/JPL, ESA/Hubble, JAXA, USGS and other research teams. This is a game in active development, not a validated real-world mission planning tool.
 
-## Gameplay previews
+The project is source-available for noncommercial use and welcomes community contributions and noncommercial mods under its licence. Third-party assets retain their own terms.
 
-### Planets and moons
+[Licence](LICENSE) · [Scientific sources and credits](CREDITS.md) · [Flight imagery credits](assets/flight/CREDITS.md) · [Report an issue](https://github.com/S-L-A-K-E-R/Solar-Space-Program/issues)
 
-![Eight planets and nine moons rendered with the flight map’s textures and lighting](docs/media/planetary-globes.webp)
-
-Choose a body from **Orbital map** in flight. Its surface turns with preview time, and the position of the Sun sets the boundary between day and night.
-
-### Orbital flight deck
-
-![Flight deck showing a planned burn over Earth, the prograde navball, vessel resources and preview timeline](docs/media/flight-deck.webp)
-
-The navball follows the vessel’s body-relative velocity. The left instrument rail opens the flight plan, vessel systems, mission targets and map settings. Use the timeline to preview a burn and **Execute to cursor** to commit it.
-
-### Solar Explorers overview
-
-![Solar Explorers gameplay overview](docs/media/overview_0.6.webp)
-
-### Interactive manoeuvre planning
-
-![Interactive manoeuvre node manipulation](docs/media/node_manipulation.webp)
-
-## Run
-Requires Node.js 20+ for tests, and a modern browser. Serve the repository root over HTTP (ES modules and workers cannot reliably load from file://).
-
-```sh
-python -m http.server 8000
-# visit http://localhost:8000
-npm test
-```
-
-The optional 3D vessel preview loads pinned Three.js 0.170.0 from jsDelivr; the 2D trajectory map and physics do not require that dependency. WebGL 2 is required for the detail view only. No build step is required.
-
-## Play
-1. Choose contracts at Earth Space Center or select **Menu → New creative** for unlimited construction.
-2. Build a reusable blueprint in the hangar or select the starter Pioneer Mk I.
-3. Prepare a flight. The default surface start contains an editable example three-burn ascent for the starter rocket. Other craft and launch sites require replanning. Assisted insertion is optional and bypasses ascent at 250 km.
-4. In the flight director, add a node by clicking the orange trajectory or by using Add manoeuvre. Set start time (relative to current committed time), duration, throttle, frame and angles. Local pitch 0° is radial-out, 90° tangential; yaw tilts out of the plane. Prograde/retrograde ignore the angles.
-5. Prediction updates automatically after edits (or choose Recalculate in the Plan drawer). Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
-6. Return to mission control to switch vessels; use the research office to unlock lab modules, stronger antenna configurations and a lunar base. Export a JSON backup in Menu.
-
-## Architecture
-```
-index.html / style.css   semantic UI and responsive layout
-src/
-  physics.mjs           SI units, planetary positions, RK4, events, resource model
-  game.mjs              blueprints, fleet and legacy schema
-  engineering.mjs       part catalog, socket graph and stage physics
-  engineering-ui.mjs    assembly workspace and draft history
-  engineering-view.mjs  interactive WebGL socket editor
-  part-view.mjs         shared procedural part geometry
-  archive.mjs           local expedition slots and checkpoints
-  cloud.mjs             optional OAuth and versioned cloud backups
-  career.mjs            mission lifecycle, discoveries and research
-  network.mjs           communication relay graph
-  worker.mjs            background trajectory computation
-  operations.mjs        fleet schedule, alerts and atomic advancement
-  operations-ui.mjs     command center and forecast controls
-  infrastructure.mjs    depots, construction, production and logistics
-  infrastructure-ui.mjs planetary infrastructure workspace
-  map.mjs               floating-origin perspective Canvas map, trajectory picking
-  ship-view.mjs         optional Three.js vessel visualization
-  app.mjs               scene navigation, controls, game orchestration
-tests/                  Node regression tests
-docs/                   model assumptions and development roadmap
-  media/                gameplay previews and documentation media
-```
-
-### Implementation notes
-- This is a vertical slice, not a finished game or an exact astronomical simulator. See [physics assumptions](docs/PHYSICS.md).
-- The map projects 3D coordinates into a 360° perspective view with near/side frustum clipping. Body paths and other active vessels' predicted positions are evaluated at preview time (other vessels have a smaller integration budget). The optional 3D ship is stylized and not an attitude-accurate rendering.
-- Executing integrates the fleet again up to the chosen cursor; different sample boundaries may cause small numerical differences from preview. Unpowered/destroyed craft behavior, atmosphere, and resource models are deliberately simplified.
-- The modular builder supports explicit parent/socket part graphs, mirrored placement and up to four stages. Classic count-based designs retain their original behavior. No arbitrary freeform part transform, structural stress or rigid-body flight simulation.
-- Local save archive supports named slots, checkpoints and JSON export/import. Optional Google/GitHub OAuth and private Supabase cloud backups are implemented but disabled until a project is configured. Never place OAuth secrets or personal access tokens in frontend code.
-- No gameplay telemetry is collected. Optional cloud authentication is used only if configured; transfers are explicit. Optional 3D CDN receives a normal asset request.
-
-## Hosting
-To host the static game, enable **Settings → Pages → Deploy from a branch → main / root**. Alternatively use a local HTTP server. The regression workflow does not deploy or change visibility.
-
-## Licence and contributions
-
-Solar-Space-Program is **source-available for noncommercial use**, under the [PolyForm Noncommercial 1.0.0 licence with an additional noncommercial distribution condition](LICENSE). Play, inspect, modify, fork and share noncommercial builds and mods, while retaining the required project credit and the complete licence when redistributing covered material. Selling copies or commercial distribution requires separate prior written permission from the relevant rights holders. This is not an OSI-approved open-source licence.
-
-Third-party data, imagery, fonts and libraries retain their own terms. See [Credits and scientific sources](CREDITS.md) and [detailed flight asset credits](assets/flight/CREDITS.md). This independent game is not affiliated with or endorsed by the credited space agencies.
-
-## Data
-Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). The flight deck uses NASA, ESA/Hubble, JAXA and USGS imagery and locally bundled fonts. [Flight asset credits](assets/flight/CREDITS.md).
-
-### Celestial map
-Color-coded orbital guides, independent planet forecasts, a camera-responsive starfield and Solar system overview. See [map documentation](docs/CELESTIAL_MAP.md).
-
-### Interactive manoeuvre gizmo
-Drag a selected burn’s white diamond along its incoming trajectory to change the start time. The six colored handles adjust the burn vector, with Shift for fine control. A dashed flight path follows the drag and the full forecast runs on release. Auto shows one orbit after the final burn or uses your selected escape horizon. See [manoeuvre controls](docs/MANOEUVRES.md).
-
-### Planetary exploration
-Eight additional moons, a planetary atlas, geographic launch and landing targets, regional science surveys and procedural surface environments. See [v0.6](docs/V0.6.md) for physics assumptions and controls.
+<p align="center"><strong>Every great journey begins with a first launch.</strong></p>
