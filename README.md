@@ -2,7 +2,7 @@
 
 **Alpha 0.9.6 — Vessel tracking and camera refinement.**
 
-[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.6 release notes](docs/V0.9.6.md) · [Imagery credits](assets/flight/CREDITS.md)
+[Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.6 release notes](docs/V0.9.6.md) · [Licence](LICENSE) · [Credits and scientific sources](CREDITS.md) · [Imagery credits](assets/flight/CREDITS.md)
 
 ## What's new in v0.9.6
 
@@ -125,6 +125,12 @@ docs/                   model assumptions and development roadmap
 
 ## Hosting
 To host the static game, enable **Settings → Pages → Deploy from a branch → main / root**. Alternatively use a local HTTP server. The regression workflow does not deploy or change visibility.
+
+## Licence and contributions
+
+Solar-Space-Program is **source-available for noncommercial use**, under the [PolyForm Noncommercial 1.0.0 licence with an additional noncommercial distribution condition](LICENSE). Play, inspect, modify, fork and share noncommercial builds and mods, while retaining the required project credit and the complete licence when redistributing covered material. Selling copies or commercial distribution requires separate prior written permission from the relevant rights holders. This is not an OSI-approved open-source licence.
+
+Third-party data, imagery, fonts and libraries retain their own terms. See [Credits and scientific sources](CREDITS.md) and [detailed flight asset credits](assets/flight/CREDITS.md). This independent game is not affiliated with or endorsed by the credited space agencies.
 
 ## Data
 Planet positions: [NASA/JPL approximate positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html). See physics documentation for limitations. Rendering: [Three.js](https://threejs.org/). The flight deck uses NASA, ESA/Hubble, JAXA and USGS imagery and locally bundled fonts. [Flight asset credits](assets/flight/CREDITS.md).
