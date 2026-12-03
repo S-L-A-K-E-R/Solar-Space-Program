@@ -4,6 +4,27 @@
 
 [Play the game](https://s-l-a-k-e-r.github.io/Solar-Space-Program/) · [v0.9.5 release notes](docs/V0.9.5.md) · [Imagery credits](assets/flight/CREDITS.md)
 
+## Unreleased — Latest features since v0.9.5
+
+> **Development build (main)** — These changes are available in the source branch but are not part of the published v0.9.5 release.
+
+### Flight camera and vessel tracking
+
+- Recenter the orbital map on the active spacecraft without losing the current zoom or viewing angle.
+- Press the vessel-focus control again to zoom in and follow the moving spacecraft during timeline playback and simulation. Rotate the camera freely while tracking.
+- Press again to restore the previous planning view; selecting another reference body or vessel cancels tracking.
+- Improved close-up framing near planetary surfaces and reduced the focus transition cooldown from 450 ms to 250 ms.
+
+### Planetary rendering
+
+- Keep planetary textures and lighting synchronized with camera movement and simulation time, reducing visible lag during rotation and zoom.
+- Improve close-range image sharpness and adapt rendering quality to the available frame budget.
+- Add regression coverage for camera tracking, close-up framing and globe rendering.
+
+[View all changes since v0.9.5](https://github.com/S-L-A-K-E-R/Solar-Space-Program/compare/v0.9.5...main) · [Latest published release](https://github.com/S-L-A-K-E-R/Solar-Space-Program/releases/tag/v0.9.5)
+
+## Previous release notes
+
 See [v0.9.2 validation notes](docs/V0.9.2.md).
 
 See [v0.9.1 stability notes, test instructions and remaining release gates](docs/V0.9.1.md).
