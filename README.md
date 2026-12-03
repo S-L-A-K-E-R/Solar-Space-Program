@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://s-l-a-k-e-r.github.io/Solar-Space-Program/">
-    <img src="docs/media/play-now.webp" alt="Play now — launch Solar Space Program in your browser" width="820" />
+    <img src="docs/media/README-play_now.png" alt="Play now — launch Solar Space Program in your browser" width="820" />
   </a>
 </p>
 
