@@ -38,10 +38,26 @@ function cameraMath(P){
   const segment=(a,b)=>segmentView(view(a),view(b));
   return {right,up,back,eye,near,focal,distance,view,project,point,segment,segmentView};
  }
+ // Frame a bound local orbit from above the surface and behind the vessel.
+ // Use the physical gravity source, not the map's selected reference body.
+ function vesselCloseupOrientation(state){
+  if(state.status!=='flight')return null;
+  const source=P.fields(state.p,state.t).reduce((a,b)=>P.len(b.a)>P.len(a.a)?b:a);
+  if(source.name==='Sun'||source.altitude<=0)return null;
+  const orbit=P.orbit(state,source.name);
+  if(!(orbit.eccentricity<1&&orbit.periapsis>0))return null;
+  const radial=P.unit(P.sub(state.p,P.position(source.name,state.t)));
+  const velocity=P.sub(state.v,P.velocity(source.name,state.t));
+  const tangent=P.unit(P.sub(velocity,P.mul(radial,P.dot(velocity,radial))));
+  if(P.len(tangent)<.5)return null;
+  // 45 degrees above the local horizontal, on the retrograde side.
+  const back=P.unit(P.sub(radial,tangent));
+  return {azimuth:wrap(Math.atan2(back[0],back[1])),tilt:Math.acos(P.clamp(back[2],-1,1))};
+ }
  function rotate(camera,dx,dy){camera.azimuth=wrap(camera.azimuth+dx*.007);camera.tilt=wrap(camera.tilt+dy*.007)}
  function pan(camera,dx,dy,w,h){const {right,up}=basis(camera.azimuth,camera.tilt),m=2*camera.scale/Math.min(w,h);camera.target=P.add(camera.target,P.add(P.mul(right,-dx*m),P.mul(up,dy*m)));camera.x+=dx;camera.y+=dy}
  // Screen-linear fraction is not world-linear under perspective.
  function fraction(segment,u){const a=segment.a[2],b=segment.b[2],v=u*a/((1-u)*b+u*a);return segment.lo+(segment.hi-segment.lo)*v}
- return {basis,frame,rotate,pan,fraction,wrap};
+ return {basis,frame,rotate,pan,fraction,wrap,vesselCloseupOrientation};
 }
 export const M=cameraMath(P);

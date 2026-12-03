@@ -28,13 +28,13 @@ function renderRegression(P,createMap,assert){
  const centered=()=>{const marker=vessel.at(-1);assert(marker&&Math.abs(marker[0][0]-506)<.001&&Math.abs(marker[0][1]-356)<.001,'vessel marker at screen center')};
  let before=scale;press();centered();assert(scale===before,'first press preserves local zoom');
  vessel=[];press(true);centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press fits vessel surroundings');
- const close=scale;for(let i=0;i<5;i++)press(true,50);assert(scale===close&&focusStage===2,'rapid extra clicks ignored');
+ const close=scale;for(let i=0;i<4;i++)press(true,50);press(true,49);assert(scale===close&&focusStage===2,'rapid extra clicks ignored through 249ms');
  // Inspect nearby space; neither panning, zooming nor rotating discards the saved planning camera.
  view.zoom(.5);view.tilt(137);
  events.pointerdown({clientX:100,clientY:100,button:0,pointerId:1});events.pointermove({clientX:160,clientY:180});events.pointerup({clientX:160,clientY:180});
  assert(focusStage===2,'manual inspection retains return camera');
- vessel=[];press(false,450);centered();assert(scale===before&&angles.at(-1)===0&&focusStage===1,'third press restores target, zoom and rotation');
- press(true,100);assert(scale===before,'return transition also ignores rapid clicks');
+ vessel=[];press(false,1);centered();assert(scale===before&&angles.at(-1)===0&&focusStage===1,'third press at 250ms restores target, zoom and rotation');
+ press(true,249);assert(scale===before,'return transition also ignores rapid clicks');
  // After zoom, pan, rotation, and a change of reference, center the preview position.
  const preview={...state,t:t+60,p:P.add(P.position('Earth',t+60),[2e7,-3e7,4e7])};
  view.draw({...data,ref:'Sun',state:preview});view.zoom(.2);view.tilt(137);
@@ -43,6 +43,13 @@ function renderRegression(P,createMap,assert){
  assert(scale===before,'first press preserves solar zoom');assert(angles.length===angleCount,'camera rotation not reset');
  vessel=[];press();centered();assert(Math.abs(scale-100_000/700)<1e-6,'second press jumps from solar zoom to close-up');
  press(false,450);assert(scale===before,'solar planning zoom restored');
+ // A real Earth orbit uses the local trailing view even in the Sun reference.
+ const radius=P.byName.Earth.radius+250000;
+ const orbitState={...state,p:P.add(base,[radius,0,0]),v:P.add(P.velocity('Earth',t),[0,Math.sqrt(P.byName.Earth.mu/radius),0])};
+ view.draw({...data,ref:'Sun',state:orbitState});view.tilt(137);press(false,250);press();
+ assert(focusStage===2&&angles.at(-1)===90,'orbital close-up applies and reports the new tilt');
+ press(false,250);assert(angles.at(-1)===137&&focusStage===1,'orbital close-up restores prior tilt');
+ view.draw({...data,ref:'Sun',state:preview});
  // Outside the close-up, manual zoom starts a new sequence.
  view.zoom(10);before=scale;press(false,450);assert(scale===before,'first press after manual zoom preserves scale');
  press();assert(Math.abs(scale-100_000/700)<1e-6,'second press after manual zoom restores close-up');

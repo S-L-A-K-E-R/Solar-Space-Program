@@ -26,7 +26,7 @@ function pickTime(segments,p,radius=Infinity,previous=null){
 }
 
 // The close-up is at most 50 km in radius and at least 8x closer than the starting view.
-const VESSEL_CLOSEUP_SCALE=50_000,MIN_CAMERA_SCALE=500,VESSEL_ZOOM_FACTOR=8,VESSEL_FOCUS_COOLDOWN=450;
+const VESSEL_CLOSEUP_SCALE=50_000,MIN_CAMERA_SCALE=500,VESSEL_ZOOM_FACTOR=8,VESSEL_FOCUS_COOLDOWN=250;
 
 // The map uses floating-origin coordinates, independent of the physics model.
 export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
@@ -271,6 +271,11 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   camera.x=0;camera.y=0;
   if(entering){
    camera.scale=Math.max(MIN_CAMERA_SCALE,Math.min(VESSEL_CLOSEUP_SCALE,camera.scale/VESSEL_ZOOM_FACTOR));
+   const orientation=M.vesselCloseupOrientation(data.state);
+   if(orientation){
+    Object.assign(camera,orientation);
+    onTilt(Math.round(camera.tilt*180/Math.PI)%360);
+   }
    focusLockedUntil=now+VESSEL_FOCUS_COOLDOWN;
    setVesselFocus(2);
   }else setVesselFocus(1);
