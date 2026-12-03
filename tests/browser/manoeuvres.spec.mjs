@@ -43,7 +43,7 @@ test.beforeEach(async({page})=>{
  await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
  await page.goto('/');await page.locator('#resume').click();
  await page.locator('#baseNav [data-panel="launch"]').click();
- await page.locator('#assisted').check();await page.locator('#launchNow').click();await ready(page);
+ await page.locator('#assisted').check();await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();await ready(page);
 });
 
 test('Auto remembers the escape and fixed horizons independently across reload',async({page})=>{

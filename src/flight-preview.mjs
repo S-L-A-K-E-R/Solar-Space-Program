@@ -1,4 +1,4 @@
-import {P} from './physics.mjs';
+import {P} from './physics.mjs?v=live-flight-1';
 import {C} from './celestial-map.mjs';
 
 const maxCoast=30*P.DAY;
@@ -37,8 +37,14 @@ function plannedFlight(q,budget,options){
  return {plan,seconds:after.t-state.t+coastSeconds};
 }
 
-// The input starts at the edited burn. Keep each interactive update bounded even
-// for a 30-day horizon, and leave encounters, fleet and execution to the full forecast.
+// The live map needs a drawable arc, without scheduling a full encounter search.
+export function flightMap(q){
+ const {plan,seconds}=plannedFlight(q,8000,{mapTrack:true});
+ const coast=q.nodes.length?P.predict(q.state,q.design,[],seconds,8000,{mapTrack:true}):plan;
+ return {plan,coast,seconds};
+}
+
+// An interactive edit starts at the edited burn and uses a bounded sketch.
 export function dragPreview(q){
  return plannedFlight(q,160,{interactive:true}).plan;
 }

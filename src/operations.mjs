@@ -3,6 +3,13 @@ import {G} from './game.mjs';
 import {N} from './network.mjs';
 import {I} from './infrastructure.mjs';
 import {S} from './surface.mjs';
+// Nodes occupy [start, end). A stage command already issued must never be replayed.
+export function remainingNodes(nodes,start,end=Infinity){
+ return nodes.filter(n=>n.start<end&&n.start+n.duration>start&&!(n.kind==='stage'&&n.start<start)).map(n=>{
+  const from=Math.max(start,n.start),until=Math.min(end,n.start+n.duration);
+  return {...n,start:from,duration:from===n.start&&until===n.start+n.duration?n.duration:until-from};
+ });
+}
 function operations(P,G,N){
  const MAX_TIME=2524608000,MAX_WINDOW=7*P.DAY,live=f=>!f.recovered&&f.state.status!=='destroyed',flying=f=>live(f)&&f.state.status==='flight';
  function events(g,until=MAX_TIME){const out=[],push=e=>{if(e.t>=g.time-1e-5&&e.t<=until)out.push(e)};
@@ -25,12 +32,12 @@ function operations(P,G,N){
  // Preview cap only; all live vessels still participate in execution and mission-control forecasts.
  function previewFleet(g,active,limit=12){const candidates=g.fleet.filter(f=>f.id!==active.id&&flying(f));return candidates.sort((a,b)=>Number(!!b.relay)-Number(!!a.relay)||P.len(P.sub(a.state.p,active.state.p))-P.len(P.sub(b.state.p,active.state.p))).slice(0,limit)}
  function request(g,seconds){if(!Number.isFinite(seconds)||seconds<=1e-5||g.time+seconds>MAX_TIME)throw Error('Invalid time advance.');const target=g.time+seconds;
- return {kind:'fleet',seconds,fleet:g.fleet.filter(flying).map(f=>{if(Math.abs(f.state.t-g.time)>1e-4)throw Error('Fleet clock mismatch: '+f.name);P.validate(f.nodes,g.time,Math.max(target,...f.nodes.map(n=>n.start+n.duration)));return {id:f.id,state:f.state,design:G.vesselSpecs(g,f),nodes:f.nodes.filter(n=>n.start<target).map(n=>({...n,duration:Math.min(n.duration,target-n.start)}))}})}}
+ return {kind:'fleet',seconds,fleet:g.fleet.filter(flying).map(f=>{if(Math.abs(f.state.t-g.time)>1e-4)throw Error('Fleet clock mismatch: '+f.name);P.validate(f.nodes,g.time,Math.max(target,...f.nodes.map(n=>n.start+n.duration)));return {id:f.id,state:f.state,design:G.vesselSpecs(g,f),nodes:remainingNodes(f.nodes,g.time,target)}})}}
  function assess(g,result,target){if(!Number.isFinite(target)||target<=g.time||target>MAX_TIME)throw Error('Invalid fleet target time.');const expected=g.fleet.filter(flying),rows=result?.results;if(!Array.isArray(rows)||rows.length!==expected.length||new Set(rows.map(x=>x.id)).size!==rows.length)throw Error('Incomplete fleet prediction.');const byId=new Map(rows.map(x=>[x.id,x.plan])),outcomes=[];for(const f of expected){const plan=byId.get(f.id),s=plan?.points?.at(-1);if(!s||!Number.isFinite(s.t)||!['flight','landed','destroyed'].includes(s.status)||plan.limited||s.t>target+1e-4||s.t<g.time-1e-4||s.status==='flight'&&Math.abs(s.t-target)>1e-4)throw Error('Fleet integration incomplete for '+f.name+'; choose a shorter interval.');outcomes.push({id:f.id,name:f.name,status:s.status,t:s.t,body:s.body||null,failure:s.failure||null,fuel:P.totalFuel(s,G.vesselSpecs(g,f)),energy:s.energy})}return outcomes}
  function safeWindow(g,outcomes,margin=30){const losses=outcomes.filter(x=>x.status==='destroyed');if(!losses.length)return null;const first=Math.min(...losses.map(x=>x.t)),seconds=first-g.time-Math.max(1,margin);return seconds>1e-5?seconds:null}
  function infrastructureForecast(g,target){const draft={time:g.time,bases:[...g.bases],infrastructure:g.infrastructure?JSON.parse(JSON.stringify(g.infrastructure)):undefined};const before=I.ensure(draft).hubs.map(h=>({site:h.site,...h.stock})),done=I.advance(draft,g.time,target);return {done,stocks:draft.infrastructure.hubs.map(h=>{const old=before.find(x=>x.site===h.site);return {site:h.site,materials:h.stock.materials-old.materials,fuel:h.stock.fuel-old.fuel}})}}
  function commit(g,result,target){const outcomes=assess(g,result,target),draft=JSON.parse(JSON.stringify(g));draft.time=target;
- for(const x of result.results){const v=draft.fleet.find(v=>v.id===x.id);G.evaluate(draft,v,x.plan.points);v.state=JSON.parse(JSON.stringify(x.plan.points.at(-1)));if(v.state.status==='flight')v.state.t=target;v.nodes=v.state.status==='flight'?v.nodes.filter(n=>n.start+n.duration>target&&!(n.kind==='stage'&&n.start<target)).map(n=>({...n,duration:n.start<target?n.start+n.duration-target:n.duration,start:Math.max(n.start,target)})):[];if(v.state.status!=='flight'){v.relay=false;G.note(draft,v.name+(v.state.status==='destroyed'?' lost near ':' landed on ')+v.state.body+(v.state.failure?' ('+v.state.failure+')':''))}}
+ for(const x of result.results){const v=draft.fleet.find(v=>v.id===x.id);G.evaluate(draft,v,x.plan.points);v.state=JSON.parse(JSON.stringify(x.plan.points.at(-1)));if(v.state.status==='flight')v.state.t=target;v.nodes=v.state.status==='flight'?remainingNodes(v.nodes,target):[];if(v.state.status!=='flight'){v.relay=false;G.note(draft,v.name+(v.state.status==='destroyed'?' lost near ':' landed on ')+v.state.body+(v.state.failure?' ('+v.state.failure+')':''))}}
  for(const v of draft.fleet)if(live(v)&&v.state.status==='landed'&&v.state.t<target){const pts=P.surfaceAdvance(v.state,G.vesselSpecs(draft,v),target,v.surfaceLab);G.evaluate(draft,v,pts);v.state=pts.at(-1);v.state.t=target}
  for(const event of I.advance(draft,g.time,target))G.note(draft,'Construction complete: '+event.site+' / '+I.buildings[event.kind].name+' L'+event.level);G.expire(draft);if(!G.valid(draft))throw Error('Resulting fleet state failed validation; no changes applied.');return {game:draft,outcomes}}
  return {MAX_TIME,MAX_WINDOW,live,flying,events,next,overview,previewFleet,request,assess,safeWindow,infrastructureForecast,commit}

@@ -22,7 +22,7 @@ function trackText(heading) {
   return String(Math.round(heading) % 360).padStart(3, '0') + '° ' + compass[Math.round(heading / 45) % 8];
 }
 
-export function mountFlightHud(redraw) {
+export function mountFlightHud(redraw,onPlan) {
   const flight = document.getElementById('flight');
   const elements = Object.fromEntries([...flight.querySelectorAll('[id]')].map(el => [el.id, el]));
   const keys = [...flight.querySelectorAll('[data-drawer]')];
@@ -35,6 +35,7 @@ export function mountFlightHud(redraw) {
     if (el.textContent !== value) el.textContent = value;
   }
   function showPanel(name, {focus = false} = {}) {
+    if (name === 'plan') onPlan();
     const previous = active;
     active = name;
     for (const key of keys) {
@@ -75,6 +76,20 @@ export function mountFlightHud(redraw) {
     button.setAttribute('aria-pressed', String(playing));
     button.querySelector('span').textContent = playing ? 'Pause' : 'Preview';
     button.querySelector('use').setAttribute('href','./assets/flight/icons.svg#' + (playing ? 'pause' : 'play'));
+  }
+  function setTransport(planning, paused, rate) {
+    elements.liveTransport.hidden = planning;
+    elements.planTransport.hidden = !planning;
+    elements.clockMode.closest('section').dataset.mode = planning ? 'planning' : paused ? 'paused' : 'live';
+    text('switchFlightMode', planning ? 'Back to flight' : 'Plan flight');
+    elements.switchFlightMode.title = planning ? 'Return to the mission clock' : 'Freeze mission time and open the planning timeline';
+    const action = paused ? 'Resume live flight' : 'Pause live flight';
+    elements.livePlay.setAttribute('aria-label', action);
+    elements.livePlay.title = action;
+    elements.livePlay.querySelector('use').setAttribute('href','./assets/flight/icons.svg#' + (paused ? 'play' : 'pause'));
+    for (const button of elements.liveTransport.querySelectorAll('[data-rate]')) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.rate) === rate));
+    }
   }
   function report(full, brief = full, caution = false) {
     text('predictionStatus', full);
@@ -118,7 +133,7 @@ export function mountFlightHud(redraw) {
     text('nextNodeLabel', next && next.start <= time ? 'Active ' + action : 'Next ' + (next ? action : 'event'));
     text('nextNodeTime', next ? (next.start <= time ? 'Now' : 'T−' + elapsedTime(next.start - time)) : 'None scheduled');
   }
-  function update({state, vessel, design, orbit, body, route, burning, cursor, atmosphere}) {
+  function update({state, vessel, design, orbit, body, route, burning, cursor, limitedRate, atmosphere}) {
     const path = flightPath(state, body);
     drawNavball(path);
     const track = trackText(path.heading);
@@ -141,11 +156,15 @@ export function mountFlightHud(redraw) {
     text('engineValue', burning ? 'Engine firing' : 'Engine idle');
     elements.engineValue.classList.toggle('firing', burning);
     text('flightPhase', state.status !== 'flight' ? state.status : atmosphere ? 'Atmospheric flight' : orbit.altitude < 110000 ? 'Near surface' : 'Orbital flight');
-    text('clockMode', cursor ? 'Preview time' : 'Current time');
+    const mode = elements.clockMode.closest('section').dataset.mode;
+    const liveLabel = limitedRate ? 'Live · ' + number.format(limitedRate) + '×' : 'Live flight';
+    text('clockMode', mode === 'live' ? liveLabel : mode === 'paused' ? 'Paused' : cursor ? 'Preview time' : 'Current time');
     elements.clockMode.closest('section').classList.toggle('previewing', !!cursor);
     const iso = new Date(state.t * 1000).toISOString();
+    const utc = iso.slice(0,19) + 'Z';
+    if (elements.date.dateTime !== utc) elements.date.dateTime = utc;
     text('date', iso.slice(0,10) + ' · ' + iso.slice(11,19) + ' UTC');
-    planSummary(vessel.nodes,state.t);
+    planSummary(mode === 'planning' ? vessel.nodes : vessel.nodes.filter(n => n.start + n.duration > state.t),state.t);
   }
-  return {scene, showPanel, setCamera, setPlaying, report, setScale, markBurns, planSummary, update, panel: () => active};
+  return {scene, showPanel, setCamera, setPlaying, setTransport, report, setScale, markBurns, planSummary, update, panel: () => active};
 }

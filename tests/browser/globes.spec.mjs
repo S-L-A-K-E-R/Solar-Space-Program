@@ -6,7 +6,7 @@ async function enterOrbit(page) {
   await page.locator('#resume').click();
   await page.locator('#baseNav [data-panel="launch"]').click();
   await page.locator('#assisted').check();
-  await page.locator('#launchNow').click();
+  await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();
   await expect(page.locator('#predictionStatus')).toContainText('Live prediction ready', {timeout:60000});
 }
 
@@ -104,14 +104,19 @@ test('a close and a wide right-drag show the current terrain while detail render
   // center and the pivot of the camera are now different world positions.
   await page.locator('#reference').selectOption('Earth');
   await page.locator('#centerVessel').click();await page.locator('#centerVessel').click();
-  const aim=await page.evaluate(async()=>{
+  const {aim,initial}=await page.evaluate(async()=>{
     const {P}=await import('/src/physics.mjs');
     const archive=JSON.parse(localStorage.getItem('solar-explorers.archive.v1'));
     const game=archive.slots.find(s=>s.id===archive.active).game;
     const state=game.fleet.find(f=>f.id===game.active).state;
     const outward=P.unit(P.sub(state.p,P.position('Earth',state.t)));
-    return [Math.atan2(outward[0],outward[1]),Math.acos(outward[2])];
+    const v=P.sub(state.v,P.velocity('Earth',state.t));
+    const tangent=P.unit(P.sub(v,P.mul(outward,P.dot(v,outward))));
+    const angles=u=>[Math.atan2(u[0],u[1]),Math.acos(u[2])];
+    // Following a low-orbit vessel starts above and behind it.
+    return {aim:angles(outward),initial:angles(P.unit(P.sub(outward,tangent)))};
   });
+  [azimuth,tilt]=initial;
   const dx=Math.round(Math.atan2(Math.sin(aim[0]-azimuth),Math.cos(aim[0]-azimuth))/.007);
   const dy=Math.round((aim[1]-tilt)/.007);
   await page.mouse.move(x,y);await page.mouse.down({button:'right'});

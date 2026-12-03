@@ -43,7 +43,7 @@ Explore **eight planets and nine moons**, brought to life with photographic text
 | **Design your spacecraft** | Assemble modular vehicles in a 3D hangar, configure engines, tanks, scientific instruments and up to four stages. |
 | **Master orbital mechanics** | Plan finite burns, manipulate six-axis manoeuvre nodes, preview trajectories and follow your spacecraft with a tracking camera. |
 | **Run your own space agency** | Accept contracts, launch satellites, carry cargo, collect samples and unlock research and new facilities. |
-| **Command a fleet** | Coordinate multiple spacecraft, monitor fuel and electrical power, forecast upcoming events and build communication relay networks. |
+| **Command a fleet** | Fly in real time or warp up to 10,000×. Monitor fuel and power, forecast upcoming events and build communication relay networks. |
 | **Expand beyond Earth** | Establish planetary depots, construct facilities, produce resources and organize local cargo and refuelling operations. |
 | **Make the space center your own** | Navigate a living 3D campus with changing sunlight, facility views and an unlockable deep-space antenna. |
 

@@ -12,8 +12,8 @@ Choose Career to earn credits and unlock technology, or Creative to experiment w
 1. Choose contracts at Earth Space Center or select **Menu → New creative** for unlimited construction.
 2. Build a reusable blueprint in the hangar or select the starter Pioneer Mk I.
 3. Prepare a flight. The default surface start contains an editable example three-burn ascent for the starter rocket. Other craft and launch sites require replanning. Assisted insertion is optional and bypasses ascent at 250 km.
-4. In the flight director, add a node by clicking the orange trajectory or by using Add manoeuvre. Set start time (relative to current committed time), duration, throttle, frame and angles. Local pitch 0° is radial-out, 90° tangential; yaw tilts out of the plane. Prograde/retrograde ignore the angles.
-5. Prediction updates automatically after edits (or choose Recalculate in the Plan drawer). Cyan is unpowered coast; orange is the planned path. Scrub or preview at a chosen time warp to see predicted fuel, power, gravity and positions. **Execute to cursor** integrates the fleet forward, updates contracts and saves. Preview alone changes no game state. Edit the remaining nodes and repeat. On impact, landing gear and low impact speed are required.
+4. Choose **Plan flight** on the lower-center clock to hold the fleet at its current time. Click the orange trajectory or **Add manoeuvre** to place a node. Set its start time, duration, throttle, frame and angles. In the local frame, 0° pitch points outward, 90° points along the tangent, and yaw tilts the burn out of the orbital plane.
+5. Scrub the forecast to inspect the burn and its fuel cost. Choose **Back to flight** to watch the scheduled burn unfold on the mission clock, or **Execute to cursor** to advance the fleet straight to the selected time.
 6. Return to mission control to switch vessels; use the research office to unlock lab modules, stronger antenna configurations and a lunar base. Export a JSON backup in Menu.
 
 ## Reading the flight deck
@@ -22,7 +22,9 @@ Choose Career to earn credits and unlock technology, or Creative to experiment w
 
 The navball follows the vessel's body-relative velocity. The left instrument rail opens the flight plan, vessel systems, mission targets and map settings.
 
-Preview is a planning tool: scrubbing or playing the timeline does not commit the forecast. Execute to cursor advances the committed agency clock and fleet. Inspect your resources, predicted encounters and remaining burns before executing.
+**Live flight** advances the whole fleet, including craft whose paths are hidden. The lower-center clock offers pause and **1×, 10×, 100×, 1,000× and 10,000×** warp. Scheduled burns and stage separations run automatically. A landing or loss pauses the clock for the whole fleet.
+
+**Plan flight** holds the mission clock while you edit nodes or play the forecast. Cyan shows unpowered coast and orange shows the planned trajectory. **Execute to cursor** advances and saves the fleet at the selected time. **Back to flight** resumes from the latest committed position with your previous pause and warp settings. Opening the Plan drawer or adding a node from the map also enters planning. Flights saved before live flight was introduced reopen in the planner.
 
 ### Celestial map
 

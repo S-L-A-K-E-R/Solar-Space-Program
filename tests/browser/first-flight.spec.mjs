@@ -13,7 +13,7 @@ test('career first flight, invalid node edit and persisted progress',async ({pag
  await page.locator('.card').filter({hasText:'Atmospheric frontier'}).getByRole('button',{name:'Accept contract'}).click();
  await page.locator('#baseNav [data-panel="launch"]').click();
  await page.locator('#assisted').check();
- await page.locator('#launchNow').click();
+ await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();
  await expect(page.locator('#predictionStatus')).toContainText('Live prediction ready',{timeout:60000});
  await page.locator('#addNode').click();
  const throttle=page.locator('#nodes [data-k="throttle"]').first();

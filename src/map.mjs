@@ -2,7 +2,7 @@ import {P} from './physics.mjs';
 import {C} from './celestial-map.mjs';
 import {M} from './map-camera.mjs';
 import {A} from './manoeuvre.mjs';
-import {planetaryGlobes} from './map-globe.mjs';
+import {planetaryGlobes} from './map-globe.mjs?v=live-flight-1';
 import {globeFootprint} from './globe-surface.mjs';
 // Prefer the current pass when two revolutions or projected branches overlap.
 function pickTime(segments,p,radius=Infinity,previous=null){
@@ -165,7 +165,7 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    const parent=screen(rel(P.position(C.parent(b.name),t),t));
    if(parent&&Math.hypot(q[0]-parent[0],q[1]-parent[1])<9)continue;
   }
-  const textured=footprint&&globes.draw(ctx,b,footprint,frame,t,position,ratio);
+  const textured=footprint&&globes.draw(ctx,b,footprint,frame,t,position,ratio,d.liveFlight);
   if(!q)continue; // A near limb can be on screen with its center behind the eye.
   const [x,y]=q;
   if(!textured){
@@ -222,8 +222,9 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   }
  }
  for(const item of bodyLabels)label(...item);
- const predictions=new Map((d.otherPlans||[]).map(q=>[q.id,q.plan]));for(const f of d.fleet){if(f.id===d.active||f.recovered||f.state.status==='destroyed')continue;const prediction=predictions.get(f.id),s=prediction?P.sample(prediction,t):f.state;if(s.status==='destroyed')continue;if(s.status==='flight'&&Math.abs(s.t-t)>1e-4)continue;const landed=s.status==='landed',loc=landed?P.coordinates(s.body,s.p,s.t):null,p=landed?P.add(P.position(s.body,t),P.mul(P.surfaceUnit(s.body,t,loc.lat,loc.lon),P.len(P.sub(s.p,P.position(s.body,s.t))))):s.p;const q=screen(rel(p,t));if(!inside(q))continue;const [x,y]=q;ctx.fillStyle='#8197a9';ctx.fillRect(x-2,y-2,4,4);label(f.name,x,y,'#8197a9')}
+ const predictions=d.fleetTracks??new Map((d.otherPlans||[]).map(q=>[q.id,q.plan]));for(const f of d.fleet){if(f.id===d.active||f.recovered||f.state.status==='destroyed')continue;const prediction=predictions.get(f.id),s=prediction?P.sample(prediction,t):f.state;if(s.status==='destroyed')continue;if(s.status==='flight'&&Math.abs(s.t-t)>1e-4)continue;const landed=s.status==='landed',loc=landed?P.coordinates(s.body,s.p,s.t):null,p=landed?P.add(P.position(s.body,t),P.mul(P.surfaceUnit(s.body,t,loc.lat,loc.lon),P.len(P.sub(s.p,P.position(s.body,s.t))))):s.p;const q=screen(rel(p,t));if(!inside(q))continue;const [x,y]=q;ctx.fillStyle='#8197a9';ctx.fillRect(x-2,y-2,4,4);label(f.name,x,y,'#8197a9')}
  const nodeState=(n,i)=>{
+  if(d.liveFlight&&n.start+n.duration<=t)return null;
   if(d.live?.node===n)return d.live.state;
   if(!d.plan||d.stale&&i!==d.selected||n.start<d.plan.points[0].t||n.start>d.plan.end)return null;
   return P.sample(d.plan,n.start);
@@ -241,7 +242,7 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  if(d.route)poly([rel(d.state.p,t),...d.route.map(v=>rel(v.p,t))],'#82e79d',[3,5],1.2);
  if(d.landingTarget){const site=d.landingTarget,b=P.byName[site.body],center=rel(P.position(site.body,t),t),u=P.surfaceUnit(site.body,t,site.lat,site.lon),point=P.add(center,P.mul(u,b.radius)),q=screen(point);if(inside(q)&&P.dot(P.sub(frame.eye,point),u)>0&&b.radius*frame.focal/q[2]>8){const [x,y]=q;ctx.strokeStyle='#ffdb88';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.moveTo(x-11,y);ctx.lineTo(x+11,y);ctx.moveTo(x,y-11);ctx.lineTo(x,y+11);ctx.stroke();label(site.name,x,y,'#ffdb88')}}
  const vessel=screen(rel(d.state.p,t));if(inside(vessel)){const [x,y]=vessel;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x+6,y+6);ctx.lineTo(x,y+3);ctx.lineTo(x-6,y+6);ctx.closePath();ctx.fill();ctx.font='12px monospace';label(d.fleet.find(f=>f.id===d.active)?.name||'VESSEL',x,y,'#ffffff');
- const fields=P.fields(d.state.p,t).sort((a,b)=>P.len(b.a)-P.len(a.a)),max=P.len(fields[0].a)||1;for(const f of fields.slice(0,4)){const mag=P.len(f.a),u=P.unit(f.a),l=15+45*Math.sqrt(mag/max);if(mag/max<.0001)continue;const dx=P.dot(u,frame.right)*l,dy=-P.dot(u,frame.up)*l;ctx.strokeStyle=P.byName[f.name].color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();ctx.beginPath();ctx.moveTo(x+dx,y+dy);ctx.lineTo(x+dx*.77-dy*.13,y+dy*.77+dx*.13);ctx.lineTo(x+dx*.77+dy*.13,y+dy*.77-dx*.13);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill()}}for(const args of futureLabels)label(...args);
+ const fields=(d.fields?[...d.fields]:P.fields(d.state.p,t)).sort((a,b)=>P.len(b.a)-P.len(a.a)),max=P.len(fields[0].a)||1;for(const f of fields.slice(0,4)){const mag=P.len(f.a),u=P.unit(f.a),l=15+45*Math.sqrt(mag/max);if(mag/max<.0001)continue;const dx=P.dot(u,frame.right)*l,dy=-P.dot(u,frame.up)*l;ctx.strokeStyle=P.byName[f.name].color;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();ctx.beginPath();ctx.moveTo(x+dx,y+dy);ctx.lineTo(x+dx*.77-dy*.13,y+dy*.77+dx*.13);ctx.lineTo(x+dx*.77+dy*.13,y+dy*.77-dx*.13);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill()}}for(const args of futureLabels)label(...args);
  // Selected manoeuvre is an overlay, anchored at its predicted world position.
  const selected=d.nodes[d.selected],s=selected&&nodeState(selected,d.selected);if(s&&(!selected.kind||selected.kind==='burn')){const point=rel(s.p,s.t),q=screen(point);if(inside(q)){const [x,y]=q;handles=A.handles(s,selected,frame,point).map(k=>({...k,i:d.selected}));
   ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);ctx.closePath();
@@ -344,6 +345,6 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   canvas.title=k?k.label+' · drag and hold to adjust Δv · Shift for fine control':movable(marker)?'Drag the diamond along the incoming trajectory to move this burn':'';
  });
  function finishHandle(){if(!handleDrag&&!timeDrag)return false;handleDrag=null;timeDrag=null;if(canvas.style)canvas.style.cursor='grab';controls.end?.();return true}
- canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){if(requestedFrame!==null&&data)draw(data);const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const time=pickTime(hit,p,17);if(time!==null)onNode(time)}down=null});
+ canvas.addEventListener('pointerup',e=>{if(e.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;if(timeDrag){if(Number.isFinite(e.clientX)&&Number.isFinite(e.clientY))queueTime(mouse(e));moveTime()}if(finishHandle()){down=null;return}if(!down)return;if(!drag&&!rotating){if(requestedFrame!==null&&data)draw(data);const p=mouse(e),marker=nearestMarker(p);if(marker&&controls.select){controls.select(marker.i);down=null;return}const segments=data.liveFlight?hit.filter(seg=>seg.t1>data.state.t):hit;const time=pickTime(segments,p,17);if(time!==null)onNode(time)}down=null});
  function cancelPointer(e){if(e?.pointerId!==undefined&&e.pointerId!==pointerId)return;pointerId=null;finishHandle();down=null}canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);new ResizeObserver(()=>{if(data)draw(data)}).observe(canvas);canvas.addEventListener('contextmenu',e=>e.preventDefault());return {draw,reset,zoom,centerVessel,update(changes){if(data)draw({...data,...changes})},clear(){cancelDraw();resetVesselFocus();data=null;backdrop=null;globes.clear();hit=[];markers=[];handles=[];timeSegments=[];pathCache=new WeakMap()},cancelGesture(){const id=pointerId;pointerId=null;finishHandle();down=null;if(id!==null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id)},tick(t){if(timeDrag){moveTime();return}const k=handleDrag;if(!k)return;if(k.changedAt===null){k.changedAt=t;k.lastTick=t;return}if(t-k.changedAt<180){k.lastTick=t;return}if(t-k.lastTick<45)return;const dt=Math.min(.1,(t-k.lastTick)/1000);k.lastTick=t;const pixels=A.holdPixels(k.offset,dt,k.fine);if(pixels)controls.adjust?.(pixels)},overview(){reset('Sun');camera.scale=P.AU*34;if(data)draw({...data,ref:'Sun'})},tilt(deg){camera.tilt=M.wrap(deg*Math.PI/180);if(data)draw(data)},top(){camera.tilt=0;camera.azimuth=0;onTilt(0);if(data)draw(data)}};
 }

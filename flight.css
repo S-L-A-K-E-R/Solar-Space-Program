@@ -239,6 +239,28 @@ body.in-flight {
 .time-mode i { width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
 .flight-clock.previewing .time-mode { color: var(--hud-amber); }
 #date { color: #c4d6db; font: 400 10px var(--hud-mono); }
+#switchFlightMode {
+  margin-right: auto; padding: 2px 6px; border: 1px solid var(--hud-line);
+  background: #193139; color: var(--hud-ice); font: 600 11px var(--hud-label); white-space: nowrap;
+}
+#switchFlightMode:hover { border-color: var(--hud-ice); }
+.live-transport { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+#flight #livePlay {
+  width: 31px; height: 31px; flex: none; display: grid; place-items: center; padding: 0;
+  border: 1px solid #6fce9a; border-radius: 50%; background: #122e25; color: #a9edbd;
+}
+#livePlay .hud-icon { width: 15px; height: 15px; }
+.live-rates { display: flex; flex: 1; min-width: 0; gap: 2px; }
+#flight .live-rates button {
+  flex: 1; min-width: 0; padding: 5px 3px; border: 0; border-radius: 0;
+  background: #29424b; color: #d3e2e4; font: 400 11px var(--hud-mono);
+  clip-path: polygon(0 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,0 100%,5px 50%);
+}
+#flight .live-rates button:first-child { clip-path: polygon(0 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,0 100%); }
+#flight .live-rates button[aria-pressed="true"] { color: #09271b; background: #8cdeb0; font-weight: bold; }
+#flight .live-rates button:is(:hover,:focus-visible) { background: #c2f2d3; color: #102c22; }
+.flight-clock[data-mode="live"] .time-mode { color: #9ee3b6; }
+.flight-clock[data-mode="paused"] .time-mode { color: var(--hud-amber); }
 .scrub-row {
   display: flex; align-items: center; height: 22px;
   background: repeating-linear-gradient(90deg,#73939b80 0 1px,transparent 1px 5%) left 69% / 100% 4px no-repeat;
@@ -509,4 +531,10 @@ body.in-flight {
   .track-readout .hud-caption { display: none; }
   .time-head { flex-wrap: wrap; gap: 1px 5px; }
   #date { font-size: 9px; }
+}
+
+@media (min-width: 491px) and (max-width: 760px) and (max-height: 600px) {
+  .live-transport { gap: 3px; }
+  #flight #livePlay { width: 24px; height: 24px; }
+  #flight .live-rates button { font-size: 9px; }
 }

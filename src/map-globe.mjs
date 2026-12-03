@@ -101,7 +101,7 @@ export function planetaryGlobes(redraw) {
     }
   }
 
-  function draw(ctx, body, view, frame, time, position, ratio) {
+  function draw(ctx, body, view, frame, time, position, ratio, liveFlight=false) {
     const doc = ctx.canvas?.ownerDocument;
     if (!doc) return false;
     const name = body.name;
@@ -117,14 +117,20 @@ export function planetaryGlobes(redraw) {
     const sun = P.unit(P.mul(position, -1));
     const light = [P.dot(sun,frame.right), P.dot(sun,frame.up), -P.dot(sun,frame.back)];
     const phase = ((time-P.epoch)*globeRotation(name)/(2*Math.PI)) % 1;
-    const key = [view.left,view.top,view.width,view.height,view.rayX,view.rayY,view.focal,...view.center,...frame.right,...frame.up,...light,phase,ratio].join('/');
+    // A real-time clock moves the terminator and longitude every frame. Reuse
+    // the raster while that motion is subpixel. Geometry and camera axes stay
+    // exact so a drag or zoom always paints the new view immediately.
+    const diameter = 2*view.focal*ratio / Math.hypot(...view.center);
+    const precision = Math.max(256, Math.ceil(diameter*4));
+    const lighting = liveFlight ? light.map(v => Math.round(v*precision)) : light;
+    const longitude = liveFlight ? Math.round(phase*2*Math.PI*precision) : phase;
+    const key = [view.left,view.top,view.width,view.height,view.rayX,view.rayY,view.focal,...view.center,...frame.right,...frame.up,...lighting,longitude,ratio,liveFlight].join('/');
     if (key !== entry.key) {
       changed = true; entry.detail?.close(); entry.detail = null;
       entry.key = key; entry.revision = ++revision;
       entry.pose = {view, right:frame.right, up:frame.up, back:frame.back, light, phase, body:name, color:entry.color};
       // Use the apparent diameter before clipping: a narrow slice of a nearby
       // world still needs detail. Ease in extra samples over large globes only.
-      const diameter = 2*view.focal*ratio / Math.hypot(...view.center);
       const close = P.clamp((diameter-384)/384,0,1);
       const density = Math.min(ratio,1.5+.5*close);
       // On a device already at its minimum budget, preserve that frame cost.

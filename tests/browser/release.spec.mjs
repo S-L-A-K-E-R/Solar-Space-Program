@@ -9,7 +9,7 @@ test('full surface ascent and stage separation through flight controls',async({p
  await page.locator('#baseNav [data-panel="launch"]').click();
  await expect(page.locator('#launchQuote')).toContainText('51,400');
  await page.locator('#assisted').uncheck();
- await page.locator('#launchNow').click();await ready(page);
+ await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();await ready(page);
  const initial=await snapshot(page);
  await page.locator('#scrub').evaluate(el=>{el.value='600';el.dispatchEvent(new Event('input',{bubbles:true}))});
  await page.locator('#apply').click();await ready(page);
@@ -18,7 +18,7 @@ test('full surface ascent and stage separation through flight controls',async({p
  await page.locator('#back').click();await expect(page.locator('#basePanel')).toBeHidden();await page.locator('#baseNav [data-panel="hangar"]').click();
  await page.locator('#legacyEditor').click();await page.locator('#boosterTanks').fill('4');await page.locator('#boosterEngines').fill('3');await page.locator('#applyStages').click();
  await page.locator('#designName').fill('Staging smoke test');await page.locator('#saveDesign').click();
- await page.locator('#baseNav [data-panel="launch"]').click();await page.locator('#launchDesign').selectOption({label:'Staging smoke test'});await page.locator('#assisted').check();await page.locator('#launchNow').click();await ready(page);
+ await page.locator('#baseNav [data-panel="launch"]').click();await page.locator('#launchDesign').selectOption({label:'Staging smoke test'});await page.locator('#assisted').check();await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();await ready(page);
  await page.locator('#addNode').click();await page.locator('#nodes [data-k="kind"]').first().selectOption('stage');await ready(page);
  await page.locator('#scrub').evaluate(el=>{el.value='10';el.dispatchEvent(new Event('input',{bubbles:true}))});await page.locator('#apply').click();await ready(page);
  const end=await snapshot(page);expect(end.fleet.find(f=>f.id===end.active).state.stage).toBe(1);expect(end.fleet.every(f=>f.state.t===end.time)).toBeTruthy();

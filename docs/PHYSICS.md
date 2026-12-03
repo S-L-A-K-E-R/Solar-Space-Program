@@ -7,4 +7,12 @@
 - Assisted insertion is a nonphysical shortcut. Long predictions report truncation; no guarantee of long-horizon precision. Preview and committed execution use different sample boundaries and may differ slightly. A shared fleet clock is enforced on successful commit.
 - Tests include a 24-hour low Earth orbit, convergence comparisons, lunar flyby from a seeded post-injection state and numerical lunar touchdown/relaunch. These are regression scenarios, not validation against DE/SPICE ephemerides or real spacecraft telemetry.
 
+## Live flight
+
+The mission clock plays short, fully integrated fleet intervals. A worker prepares up to two intervals ahead. The map samples their positions and velocities between physics steps. Pausing, entering the planner, or saving midway through a step integrates the final fraction to the displayed time. A burn keeps its remaining duration and propellant, and each stage separation happens once.
+
+Time warp sets the requested playback rate. The worker keeps the same gravity, burn, atmospheric and contact rules at every speed. In a dense atmosphere or with a large fleet, playback can slow to the rate the worker can sustain. The clock shows that rate beside “Live”. All airborne vessels participate, including those with hidden paths. Surface activity, contract progress and construction use the same fleet clock. A landing or loss pauses live time at contact.
+
+The command menu holds flight time. An open background tab can continue while the browser schedules it. Freezing or closing the page saves the current mission and discards the calculated lookahead. Reopening the flight map resets live warp to 1×. A saved pause or planning session stays frozen until the player resumes.
+
 Future: precision ephemerides, higher-fidelity atmosphere and thermal models, root-finding for events and independent orbital reference comparisons.

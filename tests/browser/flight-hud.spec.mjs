@@ -7,7 +7,7 @@ async function orbit(page) {
   await page.locator('#resume').click();
   await page.locator('#baseNav [data-panel="launch"]').click();
   await page.locator('#assisted').check();
-  await page.locator('#launchNow').click();
+  await page.locator('#launchNow').click();await page.locator('#switchFlightMode').click();
   await ready(page);
 }
 async function seek(page, seconds) {
@@ -143,6 +143,12 @@ test('vessel follow stays centered through playback, rotation, execution and a r
   await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
   await expect(page.locator('#cameraScale')).toHaveText(scale);
   await expect.poll(markerCentered).toBe(true);
+  await page.getByRole('button',{name:'Back to flight'}).click();
+  await page.locator('[data-rate="1000"]').click();
+  const liveStart=await page.locator('#date').getAttribute('datetime');
+  await expect.poll(()=>page.locator('#date').evaluate(el=>Date.parse(el.dateTime))).toBeGreaterThan(Date.parse(liveStart)+200000);
+  await expect.poll(markerCentered).toBe(true);
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
   await page.locator('#solarOverview').click();
   await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','0');
 });
