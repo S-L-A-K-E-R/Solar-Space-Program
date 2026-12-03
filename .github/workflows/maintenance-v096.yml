@@ -6,7 +6,8 @@ permissions:
   contents: read
 jobs:
   maintenance:
-    if: github.event.head_commit.message == 'chore: tag v0.9.6 and remove merged research preview branch'
+    if: >-
+      github.event.head_commit.message == 'chore: tag v0.9.6 and remove merged research preview branch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
