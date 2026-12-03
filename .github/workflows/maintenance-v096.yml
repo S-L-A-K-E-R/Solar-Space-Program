@@ -1,0 +1,39 @@
+name: v0.9.6 repository maintenance
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    if: github.event.head_commit.message == 'chore: tag v0.9.6 and remove merged research preview branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create requested version tag without moving an existing tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_sha=3d604f50bd2b6075396fb0dd9c56c00915138d04
+          git merge-base --is-ancestor "$release_sha" HEAD
+          if git ls-remote --exit-code origin refs/tags/v0.9.6 >/dev/null; then
+            git fetch origin tag v0.9.6
+            test "$(git rev-parse 'refs/tags/v0.9.6^{commit}')" = "$release_sha"
+          else
+            git push origin "$release_sha:refs/tags/v0.9.6"
+          fi
+      - name: Delete only the verified merged branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/research-focus-preview
+          expected=5226920fc82593cd7e7ea8309129748c37f7c71d
+          remote_sha="$(git ls-remote origin "$ref" | cut -f1)"
+          if [ -z "$remote_sha" ]; then exit 0; fi
+          test "$remote_sha" = "$expected"
+          git merge-base --is-ancestor "$expected" HEAD
+          git push --force-with-lease="$ref:$expected" origin ":$ref"
