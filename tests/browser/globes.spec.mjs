@@ -119,3 +119,18 @@ test('a close and a wide right-drag show the current terrain while detail render
   await expect.poll(()=>photoError(page,'Earth',50_000/1.2e7,azimuth+dx*.007,tilt+dy*.007,true)).toBeLessThan(.65);
   expect(await page.evaluate(()=>window.detailRequested)).toBe(true);
 });
+
+test('a settled close-up paints more than 960 pixels of surface detail on the flight canvas', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.addInitScript(()=>{
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      draw.call(this,image,...args);
+      if(this.canvas.id==='map'&&image instanceof ImageBitmap)window.lastDetailWidth=image.width;
+    };
+  });
+  await enterOrbit(page);
+  for(let i=0;i<5;i++)await page.locator('#zoomIn').click();
+  await expect.poll(()=>page.evaluate(()=>window.lastDetailWidth??0)).toBeGreaterThan(960);
+  expect(await page.evaluate(()=>window.lastDetailWidth)).toBeLessThanOrEqual(1200);
+});

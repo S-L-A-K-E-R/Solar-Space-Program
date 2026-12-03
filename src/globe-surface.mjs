@@ -48,6 +48,9 @@ export function paintSurface(image, texture, pose) {
   const tint = atmosphere[body] ?? [0,0,0];
   const edge = Math.max(.00001, Math.min(.25, Math.max(stepX,stepY)*Math.hypot(cx,cy,cz)));
   const invTau = 1 / (2*Math.PI), source = texture?.data;
+  // ImageData dimensions are DOM getters in the browser. Read them once per
+  // raster, alongside the typed pixel array, before entering the sample loop.
+  const texWidth = texture?.width ?? 0, texHeight = texture?.height ?? 0;
   out.fill(0);
   for (let y = 0; y < height; y++) {
     const ry = view.rayY - (y+.5)*stepY, rowLength = 1 + ry*ry;
@@ -81,11 +84,11 @@ export function paintSurface(image, texture, pose) {
         const v = .5 - Math.asin(Math.max(-1,Math.min(1,wz)))/Math.PI;
         // Sample between texel centers. Wrap only longitude, including across
         // the date line, so close passes don't step from one square to the next.
-        const tx = (u-Math.floor(u))*texture.width-.5;
-        const ty = Math.max(0,Math.min(texture.height-1,v*texture.height-.5));
+        const tx = (u-Math.floor(u))*texWidth-.5;
+        const ty = Math.max(0,Math.min(texHeight-1,v*texHeight-.5));
         const left = Math.floor(tx), top = Math.floor(ty), fx = tx-left, fy = ty-top;
-        const x0 = left < 0 ? texture.width-1 : left, x1 = (x0+1) % texture.width;
-        const row0 = top*texture.width, row1 = Math.min(top+1,texture.height-1)*texture.width;
+        const x0 = left < 0 ? texWidth-1 : left, x1 = (x0+1) % texWidth;
+        const row0 = top*texWidth, row1 = Math.min(top+1,texHeight-1)*texWidth;
         const a = (row0+x0)*4, b = (row0+x1)*4, c = (row1+x0)*4, d = (row1+x1)*4;
         for (let channel=0; channel<3; channel++) {
           const upper = source[a+channel] + fx*(source[b+channel]-source[a+channel]);

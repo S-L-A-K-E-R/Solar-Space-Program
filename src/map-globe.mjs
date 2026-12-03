@@ -7,6 +7,8 @@ export function globeRotation(body) {
   return Object.hasOwn(cloudDays, body) ? 2 * Math.PI / (cloudDays[body] * P.DAY) : P.rotation(body);
 }
 
+const minPreviewEdge = 144;
+
 // Only the source image is asynchronous during navigation. Paint the visible
 // part of the sphere for the current camera immediately, then refine a resting view.
 export function planetaryGlobes(redraw) {
@@ -81,9 +83,10 @@ export function planetaryGlobes(redraw) {
       }
       if (entries.get(body) !== entry) return;
       const buffer = doc.createElement('canvas');
-      buffer.width = Math.min(1024, source.width);
+      buffer.width = Math.min(1536, source.width);
       buffer.height = Math.round(source.height * buffer.width / source.width);
       const ctx = buffer.getContext('2d', {willReadFrequently:true});
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(source, 0, 0, buffer.width, buffer.height);
       entry.texture = ctx.getImageData(0, 0, buffer.width, buffer.height);
       entry.key = null;
@@ -119,8 +122,15 @@ export function planetaryGlobes(redraw) {
       changed = true; entry.detail?.close(); entry.detail = null;
       entry.key = key; entry.revision = ++revision;
       entry.pose = {view, right:frame.right, up:frame.up, back:frame.back, light, phase, body:name, color:entry.color};
-      const density = Math.min(ratio, 1.5);
-      const [width,height] = rasterSize(view,density,entry.previewEdge);
+      // Use the apparent diameter before clipping: a narrow slice of a nearby
+      // world still needs detail. Ease in extra samples over large globes only.
+      const diameter = 2*view.focal*ratio / Math.hypot(...view.center);
+      const close = P.clamp((diameter-384)/384,0,1);
+      const density = Math.min(ratio,1.5+.5*close);
+      // On a device already at its minimum budget, preserve that frame cost.
+      const extra = Math.min(entry.previewEdge*.1875,entry.previewEdge-minPreviewEdge);
+      const previewLimit = Math.round(entry.previewEdge+extra*close);
+      const [width,height] = rasterSize(view,density,previewLimit);
       if (!entry.image || entry.image.width !== width || entry.image.height !== height) {
         entry.buffer.width = width; entry.buffer.height = height;
         entry.image = entry.ctx.createImageData(width,height);
@@ -130,12 +140,16 @@ export function planetaryGlobes(redraw) {
       entry.ctx.putImageData(entry.image,0,0);
       // Leave time in the frame for paths and input on slower devices. Apply
       // size changes on the next pose; small, native-size globes stay sharp.
-      if (entry.texture && Math.max(width,height) === entry.previewEdge) {
-        const ms = performance.now()-start;
-        if (ms > 6) entry.previewEdge = Math.max(144,entry.previewEdge-32);
-        else if (ms < 2) entry.previewEdge = Math.min(320,entry.previewEdge+32);
+      if (entry.texture && Math.max(width,height) === previewLimit) {
+        const count = width*height, cost = (performance.now()-start)/count;
+        // A cold draw or GC pause should not leave a fast machine at low detail.
+        const previous = entry.costPerPixel ?? 5/count;
+        entry.costPerPixel = previous*.8 + Math.min(cost,2*previous)*.2;
+        const frameCost = entry.costPerPixel*count;
+        if (frameCost > 6) entry.previewEdge = Math.max(minPreviewEdge,entry.previewEdge-16);
+        else if (frameCost < 3.5) entry.previewEdge = Math.min(320,entry.previewEdge+16);
       }
-      entry.detailSize = rasterSize(view,density,960);
+      entry.detailSize = rasterSize(view,density,Math.round(960+240*close));
       entry.canRefine = entry.hasOriginal && (width < entry.detailSize[0] || height < entry.detailSize[1]);
     }
     ctx.drawImage(entry.detail ?? entry.buffer, view.left, view.top, view.width, view.height);
