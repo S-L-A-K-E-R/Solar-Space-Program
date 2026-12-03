@@ -31,9 +31,9 @@ const VESSEL_CLOSEUP_SCALE=50_000,MIN_CAMERA_SCALE=500,VESSEL_ZOOM_FACTOR=8,VESS
 // The map uses floating-origin coordinates, independent of the physics model.
 export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  const ctx=canvas.getContext('2d'),camera={scale:1e7,x:0,y:0,ref:'',azimuth:0,tilt:0,target:[0,0,0]};let data=null,hit=[],down=null,drag=false,rotating=false,markers=[],handles=[],handleDrag=null,timeDrag=null,timeSegments=[],pointerId=null,pressOrigin=null;let pathRef=null,pathCache=new WeakMap(),backdrop=null;const celestial=C.createCache();
- let vesselFocus=0,planningCamera=null,focusLockedUntil=0;
+ let vesselFocus=0,planningCamera=null,focusLockedUntil=0,follow=null;
  function setVesselFocus(stage){if(vesselFocus===stage)return;vesselFocus=stage;controls.vesselFocus?.(stage)}
- function resetVesselFocus(){planningCamera=null;focusLockedUntil=0;setVesselFocus(0)}
+ function resetVesselFocus(){planningCamera=null;follow=null;focusLockedUntil=0;setVesselFocus(0)}
  function manualCameraMove(){if(!planningCamera)setVesselFocus(0)}
  let requestedFrame=null;
  function requestDraw(){
@@ -55,10 +55,18 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
  }
  ctx.setTransform(ratio,0,0,ratio,0,0);
  const t=d.state.t,originBody=P.position(d.ref,t);
- // The saved planning camera also marks an active vessel lock. Follow the
- // displayed (possibly previewed) position in the current floating origin.
- // Only the pivot moves; keep the user's zoom and rotation untouched.
- if(planningCamera)camera.target=P.sub(d.state.p,originBody);
+ // Follow the displayed simulation state (preview or committed), not the
+ // initial position. Transport the orbital viewing direction when time moves
+ // so the planet stays beneath the ship while manual camera offsets survive.
+ if(follow){
+  camera.target=P.sub(d.state.p,originBody);
+  if(follow.body&&(follow.time!==t||follow.position.some((v,i)=>v!==d.state.p[i])||follow.velocity.some((v,i)=>v!==d.state.v[i]))){
+   const local=M.orbitalFrame(d.state,follow.body);
+   if(M.followOrbit(camera,follow.local,local))onTilt(Math.round(camera.tilt*180/Math.PI)%360);
+   follow.local=local;
+  }
+  follow.time=t;follow.position=[...d.state.p];follow.velocity=[...d.state.v];
+ }
  const bodies=P.bodies.map(b=>{const position=P.position(b.name,t);return {b,position,center:P.sub(position,originBody)}});
  // At a planetary pivot, finish zooming with the lens so the eye cannot pass
  // through the near surface. Keep target-plane scale identical for path picking.
@@ -261,7 +269,7 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
   if(!data||handleDrag||timeDrag||now<focusLockedUntil)return;
   if(planningCamera){
    Object.assign(camera,planningCamera);
-   planningCamera=null;
+   planningCamera=null;follow=null;
    focusLockedUntil=now+VESSEL_FOCUS_COOLDOWN;
    setVesselFocus(1);
    onTilt(Math.round(camera.tilt*180/Math.PI)%360);
@@ -277,9 +285,11 @@ export function createMap(canvas,onNode,onTilt=()=>{},controls={}){
    camera.scale=Math.max(MIN_CAMERA_SCALE,Math.min(VESSEL_CLOSEUP_SCALE,camera.scale/VESSEL_ZOOM_FACTOR));
    const orientation=M.vesselCloseupOrientation(data.state);
    if(orientation){
-    Object.assign(camera,orientation);
+    camera.azimuth=orientation.azimuth;camera.tilt=orientation.tilt;
     onTilt(Math.round(camera.tilt*180/Math.PI)%360);
    }
+   const state=data.state,body=orientation?.body;
+   follow={body,local:body?M.orbitalFrame(state,body):null,time:state.t,position:[...state.p],velocity:[...state.v]};
    focusLockedUntil=now+VESSEL_FOCUS_COOLDOWN;
    setVesselFocus(2);
   }else setVesselFocus(1);

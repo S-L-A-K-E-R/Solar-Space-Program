@@ -98,3 +98,51 @@ test('phone cockpit keeps map gestures, drawers, camera fallback and timeline re
   await expect(page.locator('#apply')).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('vessel follow stays centered through playback, rotation, execution and a reference change', async ({page})=>{
+  test.setTimeout(120000);
+  // Observe the actual map marker, rather than only the focus button state.
+  await page.addInitScript(()=>{
+    const proto=CanvasRenderingContext2D.prototype, begin=proto.beginPath, move=proto.moveTo, line=proto.lineTo, fill=proto.fill;
+    const paths=new WeakMap();
+    proto.beginPath=function(...args){if(this.canvas.id==='map')paths.set(this,[]);return begin.apply(this,args)};
+    proto.moveTo=function(x,y){paths.get(this)?.push([x,y]);return move.call(this,x,y)};
+    proto.lineTo=function(x,y){paths.get(this)?.push([x,y]);return line.call(this,x,y)};
+    proto.fill=function(...args){
+      const p=paths.get(this);
+      if(this.canvas.id==='map'&&this.fillStyle==='#ffffff'&&p?.length===4&&Math.abs(p[1][0]-p[0][0]-6)<.01&&Math.abs(p[1][1]-p[0][1]-14)<.01&&Math.abs(p[2][1]-p[0][1]-11)<.01&&Math.abs(p[3][0]-p[0][0]+6)<.01){
+        const frames=window.vesselMarkerFrames??=[];
+        frames.push({x:p[0][0],y:p[0][1]+8,w:this.canvas.clientWidth,h:this.canvas.clientHeight});
+        if(frames.length>300)frames.shift();
+      }
+      return fill.apply(this,args);
+    };
+  });
+  await page.setViewportSize({width:1440,height:900});
+  await orbit(page);
+  await page.locator('#centerVessel').dblclick();
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
+  const scale=await page.locator('#cameraScale').textContent();
+  const markerCentered=()=>page.evaluate(()=>{
+    const frames=window.vesselMarkerFrames??[];
+    return frames.length>=2&&frames.every(f=>Math.abs(f.x-f.w/2)<.1&&Math.abs(f.y-f.h/2)<.1);
+  });
+  await page.evaluate(()=>window.vesselMarkerFrames=[]);
+  await page.locator('#warp').selectOption('1000');
+  await page.locator('#play').click();
+  await expect.poll(()=>page.locator('#scrub').evaluate(el=>+el.value),{timeout:15000}).toBeGreaterThan(200);
+  await expect.poll(markerCentered).toBe(true);
+  await page.locator('#play').click();
+  await expect(page.locator('#cameraScale')).toHaveText(scale);
+  await page.mouse.move(720,450);await page.mouse.down({button:'right'});await page.mouse.move(770,490,{steps:5});await page.mouse.up({button:'right'});
+  await seek(page,600);
+  await expect.poll(markerCentered).toBe(true);
+  await page.locator('#apply').click();
+  await expect(page.locator('#clockMode')).toHaveText('Current time',{timeout:60000});
+  await ready(page);
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','2');
+  await expect(page.locator('#cameraScale')).toHaveText(scale);
+  await expect.poll(markerCentered).toBe(true);
+  await page.locator('#solarOverview').click();
+  await expect(page.locator('#centerVessel')).toHaveAttribute('data-focus-stage','0');
+});

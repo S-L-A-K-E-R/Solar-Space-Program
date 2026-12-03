@@ -74,6 +74,12 @@ function renderRegression(P,createMap,assert){
  const orbitState={...state,p:P.add(base,[radius,0,0]),v:P.add(P.velocity('Earth',t),[0,Math.sqrt(P.byName.Earth.mu/radius),0])};
  view.draw({...data,ref:'Sun',state:orbitState});view.tilt(137);press(false,250);press();
  assert(focusStage===2&&angles.at(-1)===90,'orbital close-up applies and reports the new tilt');
+ const nextOrbit={...orbitState,t:t+1400,p:P.add(P.position('Earth',t+1400),[0,radius,0]),v:P.add(P.velocity('Earth',t+1400),[-Math.sqrt(P.byName.Earth.mu/radius),0,0])};
+ view.tilt(125);const tiltCount=angles.length;vessel=[];
+ view.draw({...data,ref:'Sun',state:nextOrbit});centered();
+ assert(angles.length>tiltCount&&angles.at(-1)===125,'moving orbital frame preserves relative camera tilt');
+ vessel=[];view.draw({...data,ref:'Sun',state:{...nextOrbit,p:[...nextOrbit.p],v:[...nextOrbit.v]}});centered();
+ assert(focusStage===2,'committed state replacement retains tracking');
  press(false,250);assert(angles.at(-1)===137&&focusStage===1,'orbital close-up restores prior tilt');
  view.draw({...data,ref:'Sun',state:preview});
  // Outside the close-up, manual zoom starts a new sequence.

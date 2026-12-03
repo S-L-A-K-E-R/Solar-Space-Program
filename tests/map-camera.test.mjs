@@ -48,3 +48,20 @@ test('close-up leaves orientation unchanged for escape, impact, landed and solar
   assert.equal(M.vesselCloseupOrientation(s),null);
  }
 });
+
+test('orbit-follow transports the camera around the body without resetting manual rotation',()=>{
+ const t=P.epoch,b=P.byName.Earth,r=b.radius+250000,speed=Math.sqrt(b.mu/r);
+ const at=(theta,time)=>({status:'flight',t:time,p:P.add(P.position(b.name,time),[r*Math.cos(theta),r*Math.sin(theta),0]),v:P.add(P.velocity(b.name,time),[-speed*Math.sin(theta),speed*Math.cos(theta),0])});
+ const start=at(0,t),camera={...cam(),...M.vesselCloseupOrientation(start)};
+ M.rotate(camera,32,-45);
+ const initial=M.orbitalFrame(start,b.name),back=M.basis(camera.azimuth,camera.tilt).back;
+ const components=[P.dot(back,initial.radial),P.dot(back,initial.tangent),P.dot(back,initial.normal)];
+ let previous=initial;
+ for(let i=1;i<=16;i++){
+  const state=at(i*Math.PI/8,t+i*300),next=M.orbitalFrame(state,b.name);
+  assert.ok(M.followOrbit(camera,previous,next));
+  const aim=M.basis(camera.azimuth,camera.tilt).back;
+  [next.radial,next.tangent,next.normal].forEach((axis,j)=>assert.ok(Math.abs(P.dot(aim,axis)-components[j])<1e-8));
+  previous=next;
+ }
+});
